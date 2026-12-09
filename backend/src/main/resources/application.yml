@@ -1,0 +1,31 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  datasource:
+    # Local default is an in-memory H2 database. In production set DB_URL, DB_USER, DB_PASSWORD (PostgreSQL / Supabase).
+    url: ${DB_URL:jdbc:h2:mem:portfolio}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  mail:
+    host: ${MAIL_HOST:}   # leave empty to disable email notifications
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USER:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+
+portfolio:
+  allowed-origins: ${ALLOWED_ORIGINS:http://localhost:3000}
+  notify-to: ${NOTIFY_TO:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
