@@ -116,6 +116,9 @@ With the backend running and `.env.local` pointing at it, submit the contact for
 | `MAIL_PORT` | `587` | SMTP port (STARTTLS and auth are enabled) |
 | `MAIL_USER`, `MAIL_PASSWORD` | *(empty)* | SMTP credentials |
 | `NOTIFY_TO` | *(empty)* | Address that receives a notification per message |
+| `API_SHARED_SECRET` | *(empty)* | Key the frontend sends as `X-Portfolio-Key`. Empty = no gate (local only); required, 24+ characters, in the `prod` profile |
+| `TRUSTED_PROXIES` | private ranges | Regex of proxy addresses whose `X-Forwarded-For` is believed |
+| `SPRING_PROFILES_ACTIVE` | *(none)*; `prod` in the Docker image | Use `dev` to run the container locally with the in-memory database |
 
 Email is sent only when both `MAIL_HOST` and `NOTIFY_TO` are non-empty.
 
@@ -160,16 +163,19 @@ A successful build lists `/` (static), `/projects/[slug]` (partial prerender, on
 Deploy to any Next.js-capable host (the project is set up for Vercel-style hosting and includes `@vercel/analytics`). Configure environment variables on the host:
 
 ```
-NEXT_PUBLIC_SITE_URL=https://<your-domain>
+NEXT_PUBLIC_SITE_URL=https://<your-domain>   # required: the production build fails without it
 API_URL=https://<your-api>
 NEXT_PUBLIC_API_URL=https://<your-api>
+API_SHARED_SECRET=<same value as on the API>
+TRUSTED_PROXY_HOPS=1                          # proxies in front of the app (Vercel/Netlify/Azure: 1)
 ```
+Generate the shared secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 Build command `npm run build`; Node 22.
 
 ### 7.2 Backend: Azure Container Apps
 1. Create a resource group, an **Azure Container Registry** and a **Container App** (external ingress, target port **8080**).
-2. Set container-app environment variables/secrets: `DB_URL`, `DB_USER`, `DB_PASSWORD` (PostgreSQL, for example Supabase), `ALLOWED_ORIGINS=https://<your-domain>`, and optionally `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `NOTIFY_TO`.
-3. In the GitHub repo add **secrets** `AZURE_CREDENTIALS` (service principal JSON) and `ACR_NAME`, and **variables** `AZURE_RG` and `CONTAINER_APP`.
+2. Set container-app environment variables/secrets: `DB_URL`, `DB_USER`, `DB_PASSWORD` (PostgreSQL, for example Supabase), `ALLOWED_ORIGINS=https://<your-domain>`, `API_SHARED_SECRET` (24+ characters, same as the frontend host). The image runs the `prod` profile, which refuses to start without a non-H2 `DB_URL`, the secret and a non-localhost origin. and optionally `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `NOTIFY_TO`.
+3. In Azure create an Entra app registration with a **federated credential** for this repository (branch `main`) and give it permission to push to the registry and update the container app. In the GitHub repo add **secrets** `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` (no password is stored) and `ACR_NAME`, and **variables** `AZURE_RG` and `CONTAINER_APP`.
 4. Push a change under `backend/**` to `main`, or run **Deploy backend** manually. The workflow builds `portfolio-api:<sha>` with `az acr build` and updates the container app image.
 5. Verify: `https://<api>/actuator/health` returns `{"status":"UP"}`.
 6. Set `API_URL` and `NEXT_PUBLIC_API_URL` on the frontend host to the API URL and redeploy the frontend.

@@ -31,8 +31,11 @@ spring:
     password: ${DB_PASSWORD:}
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     open-in-view: false
+  flyway:
+    baseline-on-migrate: true
+    baseline-version: 1
 ```
 
 Example production values:
@@ -45,7 +48,7 @@ DB_PASSWORD=<password>
 
 ## 2. Schema
 
-Tables are created and evolved automatically by Hibernate (`ddl-auto: update`). There is no Flyway/Liquibase migration history.
+Flyway owns the schema: `backend/src/main/resources/db/migration/V1__init.sql` creates both tables, and Hibernate only validates that the entities match (`ddl-auto: validate`). To change the schema, add `V2__<what>.sql`; never edit an applied migration. A database created by the old `ddl-auto: update` setup is adopted automatically (`baseline-on-migrate`, baseline version 1). The `prod` profile refuses to start on the in-memory H2 database.
 
 ### 2.1 `contact_messages`
 Stores every accepted contact-form submission. Entity: `ContactMessage`.
@@ -103,7 +106,6 @@ site_stats       (id PK = 1, visits)
 | Issue | Impact | Mitigation / next step |
 |---|---|---|
 | Visit increment is read-modify-write | Concurrent visits can lose an increment | Use an atomic `UPDATE site_stats SET visits = visits + 1` or optimistic locking if exact counts matter |
-| `ddl-auto: update` in production | Schema drifts without history; cannot drop/rename safely | Introduce Flyway and set `ddl-auto: validate` before the schema grows |
 | No retention policy | Messages accumulate | Delete rows older than N months with a scheduled job or manually |
 | No read API / admin UI | Messages are read straight from the database (or arrive by email) | Use the Supabase table editor / `psql`; add an authenticated admin endpoint only if needed |
 | Visit counter counts sessions, not unique people | Inflated by repeat sessions | Acceptable for a vanity counter |

@@ -42,12 +42,15 @@ export function ContactFooter() {
             </FadeUp>
           </div>
           <FadeUp delay={200} className="contact__r">
-            <form onSubmit={onSubmit} className="form">
-              <input className="field" name="name" required placeholder="Your name" aria-label="Name" />
-              <input className="field" name="email" type="email" required placeholder="Your email" aria-label="Email" />
-              <textarea className="field" name="message" required rows={4} placeholder="Message" aria-label="Message" />
+            <form onSubmit={onSubmit} method="post" action="/api/contact" className="form">
+              <input className="field" name="name" required maxLength={100} placeholder="Your name" aria-label="Name" />
+              <input className="field" name="email" type="email" required maxLength={200} placeholder="Your email" aria-label="Email" />
+              <textarea className="field" name="message" required minLength={5} maxLength={3000} rows={4} placeholder="Message" aria-label="Message" />
               <input name="website" tabIndex={-1} autoComplete="off" style={{ display: "none" }} aria-hidden />
               <button className="btn" disabled={status === "sending"}>{status === "sending" ? "Sending…" : "Send message"} <span aria-hidden>↗</span></button>
+              <p className="label" style={{ color: "var(--muted)", textTransform: "none", letterSpacing: "normal" }}>
+                Your name, email and message are sent to me privately and used only to reply to you.
+              </p>
               {status === "ok" && <p className="label" style={{ color: "var(--accent)" }}>Message sent. Thank you.</p>}
               {status === "error" && (
                 <p className="label" style={{ color: "#f87171" }} role="alert">

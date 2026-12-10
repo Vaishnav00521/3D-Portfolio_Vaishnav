@@ -38,21 +38,27 @@ File: `src/app/api/contact/route.ts`. Called by the contact form in `ContactFoot
 | `website` | string, optional | **honeypot**: hidden field; real users never fill it |
 
 ### Processing order
-1. **Rate limit** by client IP (`x-forwarded-for` first value, else `"unknown"`): more than 5 requests in 10 minutes → `429`. (Counts every request, including invalid ones.)
-2. **Validate** with Zod → `400` on any failure (or non-JSON body).
-3. **Honeypot**: if `website` is non-empty → `200 {"ok": true}` and nothing is forwarded.
-4. **Deliver** through every configured channel in parallel (8 s timeout each):
+1. **Origin check**: a browser request whose `Origin` is neither this site's host nor `NEXT_PUBLIC_SITE_URL` → `403`. Requests without `Origin` (curl, servers) pass this step.
+2. **Content type**: anything other than `application/json` → `415`.
+3. **Rate limit** by client address → `429` with `Retry-After: 600`. The address is the entry the site's own proxy added to `X-Forwarded-For`, counted from the right (`TRUSTED_PROXY_HOPS`, default 1); left-hand entries are client-supplied and ignored. Limits: 5 per address per 10 minutes, and 60 per hour for the whole site. (Counts every request, including invalid ones.)
+4. **Body size**: more than 10 KB → `413` (the body is never buffered past the limit).
+5. **Validate** with Zod → `400` on any failure (or non-JSON body).
+6. **Honeypot**: if `website` is non-empty → `200 {"ok": true}` and nothing is forwarded.
+7. **Deliver** through every configured channel in parallel (8 s timeout each):
    - **Email** (when `RESEND_API_KEY` and `CONTACT_TO_EMAIL` are set): sent to the owner through the Resend HTTP API, `Reply-To` = the visitor, subject `Portfolio message from <name>`.
-   - **Database copy** (when `API_URL` is set): forwarded to the Spring Boot `POST /api/contact`.
+   - **Database copy** (when `API_URL` is set): forwarded to the Spring Boot `POST /api/contact`. With `API_SHARED_SECRET` set, the request carries `X-Portfolio-Key` and the visitor address in `X-Client-IP`, so the backend accepts it and rate-limits each visitor separately.
    - **Google Sheet row** (when `SHEET_WEBHOOK_URL` starts with `https://script.google.com/` and `SHEET_WEBHOOK_SECRET` is set): a JSON body `{ secret, name, email, message }` is posted to an Apps Script web app (`scripts/google-sheet-webhook.gs`) that appends a row. 10 s timeout.
-5. Success if **at least one** channel accepted the message. If none is configured: `503` in production (a message is never silently dropped), `200` with a console log in development.
+8. Success if **at least one** channel accepted the message. If none is configured: `503` in production (a message is never silently dropped), `200` with a console log in development.
 
 ### Responses
 | Status | Body | When |
 |---|---|---|
 | `200` | `{ "ok": true }` | At least one channel accepted it (or honeypot, or dev mode with nothing configured) |
 | `400` | `{ "error": "Invalid input" }` | Schema failure or unparsable JSON |
-| `429` | `{ "error": "Too many requests" }` | Rate limit |
+| `403` | `{ "error": "Forbidden" }` | Cross-site `Origin` |
+| `413` | `{ "error": "Payload too large" }` | Body over 10 KB |
+| `415` | `{ "error": "Unsupported media type" }` | Content type is not `application/json` |
+| `429` | `{ "error": "Too many requests" }` | Per-address or site-wide limit (header `Retry-After: 600`) |
 | `502` | `{ "error": "Delivery failed" }` | Every configured channel failed (provider or backend error, timeout, network) |
 | `503` | `{ "error": "Not configured" }` | Production, and neither email nor backend is configured |
 
@@ -85,10 +91,11 @@ Request body (`ContactRequest`):
 | Status | Body | When |
 |---|---|---|
 | `201 Created` | `{ "ok": true }` | Stored (email notification attempted if configured; a mail failure is logged and does **not** change the response) |
-| `400 Bad Request` | Spring default error body | Bean Validation failed or malformed JSON |
-| `429 Too Many Requests` | empty body | `RateLimitFilter`: more than 5 POSTs to `/api/contact` from one IP within 10 minutes |
+| `400 Bad Request` | `{timestamp,status,error,path}` only (no message, no stack trace) | Bean Validation failed or malformed JSON |
+| `401 Unauthorized` | empty body | `API_SHARED_SECRET` is configured and the `X-Portfolio-Key` header is missing or wrong |
+| `429 Too Many Requests` | empty body, `Retry-After: 600` | `RateLimitFilter`: more than 5 POSTs to `/api/contact` from one client within 10 minutes |
 
-Rate-limit details: key is the first address in `X-Forwarded-For` (else the remote address); sliding window of 10 minutes held in memory; applies only to `POST /api/contact`.
+Rate-limit details: the client address is Tomcat's `getRemoteAddr()`, which already resolves `X-Forwarded-For` against the trusted proxy list (`TRUSTED_PROXIES`, default private and carrier-grade-NAT ranges), so a forged header does nothing. When the request carries a valid `X-Portfolio-Key`, the address in `X-Client-IP` is used instead (that is how the Next server passes the real visitor on). Sliding window of 10 minutes held in memory; at most 20,000 tracked addresses (a full table refuses new addresses rather than growing). Limits: `POST /api/contact` 5 per window, `POST /api/stats/visit` 30 per window.
 
 Email (only when `MAIL_HOST` **and** `NOTIFY_TO` are set): to `NOTIFY_TO`, reply-to the sender, subject `Portfolio message from <name>`, body is the message text.
 

@@ -61,7 +61,7 @@ Seven links need the compaction rule at 768-1199px (end of the nav block in `glo
 ### Contact form always says "Something went wrong"
 | Check | Meaning |
 |---|---|
-| Network tab: `/api/contact` status | 400 invalid input; 429 rate limit (5 per 10 min per IP); 502 backend problem |
+| Network tab: `/api/contact` status | 400 invalid input; 403 cross-site Origin; 413 body over 10 KB; 415 not JSON; 429 rate limit (5 per 10 min per visitor, 60 per hour site-wide); 502 every delivery channel failed |
 | 503 "Not configured" | Production with neither `RESEND_API_KEY` + `CONTACT_TO_EMAIL` nor `API_URL` set |
 | 502 "Delivery failed" | Every channel failed: invalid or revoked Resend key, recipient not allowed for the test sender (account email must equal `CONTACT_TO_EMAIL`), backend down or returning non-2xx, timeout |
 
@@ -179,5 +179,4 @@ Raise logging temporarily with `LOGGING_LEVEL_DEV_VAISHNAV_PORTFOLIO=DEBUG`. Mai
 | Hero name partly hidden behind the portrait | Intentional layout; an X-ray lens fix was tried and removed on request |
 | `profile.location` Dhule vs Vadodara elsewhere | Needs owner confirmation |
 | Experience details (title, dates, bullets, tech) | Awaiting the owner's input |
-| `framer-motion` unused | Safe to remove |
 | In-memory rate limiters | Per instance only |

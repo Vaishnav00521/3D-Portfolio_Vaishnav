@@ -173,7 +173,6 @@ Evergreen browsers. Uses `color-mix()`, `@property`, `clip-path`, `backdrop-filt
 | Location mismatch | `profile.location` is "Dhule, India"; resume and JSON-LD use Vadodara |
 | Placeholder links | `profile.ts` carries a TODO to confirm real links; `.env.example` URLs are placeholders |
 | Backend rate limit | In memory, single instance only |
-| Unused dependency | `framer-motion` is installed but unused |
 | Frontend tests | None automated; QA is manual plus lint/type/build (see [TESTING](TESTING.md)) |
 | Hero name occlusion | The portrait covers the middle letters of the name; an X-ray lens fix was tried and undone at the owner's request, so alternatives remain open |
 

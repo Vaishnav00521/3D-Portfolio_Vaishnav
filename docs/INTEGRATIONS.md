@@ -63,7 +63,7 @@ Every external service, library and platform the project touches: what it is use
 
 ## 5. Azure (Container Registry + Container Apps)
 - Image `portfolio-api:<git sha>` is built remotely with `az acr build` (no local Docker needed) and rolled out with `az containerapp update`.
-- Secrets: `AZURE_CREDENTIALS`, `ACR_NAME`; variables: `AZURE_RG`, `CONTAINER_APP`.
+- Secrets (OpenID Connect login, no stored password): `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `ACR_NAME`; variables: `AZURE_RG`, `CONTAINER_APP`.
 - Container app: external ingress, port 8080; set the env vars from [SETUP §3](SETUP.md#backend-environment-variables) there.
 - Health: `GET /actuator/health`.
 - Note: the same Azure/Oracle stack is part of the owner's skill story; this deployment is a live example of it.
@@ -101,7 +101,6 @@ Validate with the Rich Results Test and a social-card preview after deploying.
 | `lucide-react` | ^1.89 | Icons | n/a |
 | `zod` | ^4.6 | Contact validation | n/a |
 | `@vercel/analytics` | ^2.0.1 | Analytics | See §7 |
-| `framer-motion` | ^15.0.1 | **Not imported anywhere**; candidate for removal | `npm uninstall framer-motion` |
 | `tailwindcss`, `@tailwindcss/turbopack` | 4.3.3 | Utilities + token bridge | n/a |
 
 Project-content technologies (Gemini, Groq, Ollama, OpenWeather, TomTom, AWS IoT Core, Leaflet, Flowable, Supabase in a project, etc.) are **described in project case studies**, not integrated into this website.

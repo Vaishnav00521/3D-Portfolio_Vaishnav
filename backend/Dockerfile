@@ -1,14 +1,22 @@
-FROM maven:3.9-eclipse-temurin-21 AS build
+# Base images are pinned by digest so a re-tagged image cannot change what gets built. Dependabot proposes updates.
+FROM maven:3.9-eclipse-temurin-21@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320 AS build
 WORKDIR /app
 COPY pom.xml .
-RUN mvn -q dependency:go-offline
+RUN mvn -q -B dependency:go-offline
 COPY src ./src
-RUN mvn -q package -DskipTests
+# The tests run as part of the image build: an image is never produced from code that fails them.
+RUN mvn -q -B package
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:21-jre@sha256:deee19a121792ea973a52def16ed7c845f981a594df0d6a2720023b0d1ea256b
 WORKDIR /app
-RUN useradd -r -u 1001 app
+# Pick up OS security patches that are newer than the pinned base image.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* && useradd -r -u 1001 app
 COPY --from=build /app/target/portfolio-api-*.jar app.jar
 USER app
+# Production refuses to start without DB_URL, API_SHARED_SECRET and a real ALLOWED_ORIGINS (see ProdStartupGuard).
+# For a local container run, pass -e SPRING_PROFILES_ACTIVE=dev to use the in-memory database.
+ENV SPRING_PROFILES_ACTIVE=prod
 EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"' || exit 1
 ENTRYPOINT ["java", "-jar", "app.jar"]

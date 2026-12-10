@@ -6,40 +6,55 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Duration;
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Limits contact submissions to 5 per 10 minutes per client IP (single-instance, in memory). */
+/**
+ * Per-client limits (single instance, in memory):
+ * contact submissions 5 per 10 minutes, visit-counter increments 30 per 10 minutes.
+ * When the shared secret is set, contact submissions without it are refused outright (401).
+ */
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
-    private static final int MAX = 5;
     private static final long WINDOW_MS = Duration.ofMinutes(10).toMillis();
-    private final ConcurrentHashMap<String, Deque<Long>> hits = new ConcurrentHashMap<>();
+    private static final int MAX_KEYS = 20_000;
+
+    private final String secret;
+    private final SlidingWindowLimiter contact = new SlidingWindowLimiter(5, WINDOW_MS, MAX_KEYS, System::currentTimeMillis);
+    private final SlidingWindowLimiter visit = new SlidingWindowLimiter(30, WINDOW_MS, MAX_KEYS, System::currentTimeMillis);
+
+    public RateLimitFilter(@Value("${portfolio.shared-secret:}") String secret) {
+        this.secret = secret;
+    }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !(request.getMethod().equals("POST") && request.getRequestURI().equals("/api/contact"));
+        return !request.getMethod().equals("POST") || !isContact(request) && !isVisit(request);
+    }
+
+    private static boolean isContact(HttpServletRequest r) {
+        return r.getRequestURI().equals("/api/contact");
+    }
+
+    private static boolean isVisit(HttpServletRequest r) {
+        return r.getRequestURI().equals("/api/stats/visit");
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        String ip = forwarded != null ? forwarded.split(",")[0].trim() : request.getRemoteAddr();
-        long now = System.currentTimeMillis();
+        boolean isContact = isContact(request);
 
-        Deque<Long> q = hits.computeIfAbsent(ip, k -> new ArrayDeque<>());
-        boolean blocked;
-        synchronized (q) {
-            while (!q.isEmpty() && now - q.peekFirst() > WINDOW_MS) q.pollFirst();
-            blocked = q.size() >= MAX;
-            if (!blocked) q.addLast(now);
+        if (isContact && !secret.isBlank() && !ClientAddress.hasValidKey(request, secret)) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            return;
         }
-        if (blocked) {
+
+        String ip = ClientAddress.of(request, secret);
+        if (!(isContact ? contact : visit).tryAcquire(ip)) {
             response.setStatus(429);
+            response.setHeader("Retry-After", String.valueOf(WINDOW_MS / 1000));
             return;
         }
         chain.doFilter(request, response);

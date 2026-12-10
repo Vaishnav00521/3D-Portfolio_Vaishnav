@@ -33,6 +33,7 @@ npm run lint         # ESLint
 npm run build        # production build (separate output from dev in Next 16)
 npm run resume       # rebuild public/resume.pdf from src/data/resume.ts (needs Edge/Chrome)
 npm run contact:test # send a test email through the Resend settings in .env.local
+npm run test:security # 55 security checks against a running test server (see docs/TESTING.md §2.2.1)
 cd backend && mvn verify
 ```
 
@@ -70,7 +71,9 @@ A change is done when `tsc`, `lint` and `build` all pass. There is no frontend t
 
 - Dev server blocks requests from origins other than `localhost` unless listed in `allowedDevOrigins` (only `127.0.0.1` is). Open the site as `http://localhost:3000`, or hydration fails silently.
 - The preloader is shown on **every** full load of the plain URL by design; there is no session memory and no query flag.
-- `framer-motion` is installed but not imported anywhere; do not assume it is in use.
+- `NEXT_PUBLIC_SITE_URL` must be set for `npm run build` (local value `http://localhost:3000` lives in `.env.local`); the build fails without it by design.
+- CSP and the other headers are in `next.config.ts`; any new external script, image host, frame or API origin must be added to the CSP or the browser will block it. Run `node scripts/csp-check.mjs` after changing it.
+- Contact rate limiting trusts only the `X-Forwarded-For` entry added by your own proxy (`TRUSTED_PROXY_HOPS`). Do not read the first entry.
 - Contact delivery: `RESEND_API_KEY` + `CONTACT_TO_EMAIL` email the owner directly; `SHEET_WEBHOOK_URL` + `SHEET_WEBHOOK_SECRET` add a Google Sheet row; `API_URL` adds a database copy. With neither, dev logs and succeeds, production returns 503. Never commit these values.
 - `profile.location` says "Dhule, India" while the resume and JSON-LD say Vadodara. Ask the owner before "fixing" either.
 - Headless browser tests: animations and IntersectionObserver only advance when frames render; see `docs/DEBUGGING.md`.

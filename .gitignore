@@ -41,3 +41,6 @@ yarn-error.log*
 next-env.d.ts
 backend/target/
 !.env.example
+
+# stray local screenshots
+/mask-check.png

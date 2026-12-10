@@ -1,16 +1,32 @@
 server:
   port: ${PORT:8080}
+  # Resolve the real client address from X-Forwarded-For, trusting only the proxies matched below.
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      # Private, loopback and carrier-grade-NAT ranges (container platforms put their ingress here).
+      # A client can add entries to X-Forwarded-For, but never to the right of the proxy that received the request.
+      internal-proxies: ${TRUSTED_PROXIES:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3}|127\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}|0:0:0:0:0:0:0:1|::1}
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
 
 spring:
   datasource:
     # Local default is an in-memory H2 database. In production set DB_URL, DB_USER, DB_PASSWORD (PostgreSQL / Supabase).
+    # The "prod" profile refuses to start without DB_URL, so data can never silently go to a throwaway database.
     url: ${DB_URL:jdbc:h2:mem:portfolio}
     username: ${DB_USER:sa}
     password: ${DB_PASSWORD:}
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate   # schema comes from Flyway (db/migration); Hibernate only checks it matches the entities
     open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true   # adopt a database that was created by the old ddl-auto=update setup
+    baseline-version: 1
   mail:
     host: ${MAIL_HOST:}   # leave empty to disable email notifications
     port: ${MAIL_PORT:587}
@@ -23,9 +39,18 @@ spring:
 portfolio:
   allowed-origins: ${ALLOWED_ORIGINS:http://localhost:3000}
   notify-to: ${NOTIFY_TO:}
+  # Shared secret between the Next.js server and this API. When set, POST /api/contact is only accepted with
+  # the matching X-Portfolio-Key header, and the visitor address the Next.js server forwards is trusted.
+  shared-secret: ${API_SHARED_SECRET:}
 
 management:
   endpoints:
     web:
       exposure:
         include: health
+  endpoint:
+    health:
+      show-details: never
+  health:
+    mail:
+      enabled: false   # mail is optional; an unconfigured SMTP server must not make the whole API report DOWN

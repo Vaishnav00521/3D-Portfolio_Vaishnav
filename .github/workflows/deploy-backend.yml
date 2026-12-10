@@ -1,5 +1,7 @@
 # Deploys the Spring Boot API to Azure Container Apps.
-# Needs repo secrets: AZURE_CREDENTIALS, ACR_NAME, plus repo variables AZURE_RG and CONTAINER_APP.
+# Login uses OpenID Connect (no stored password): create an Entra app registration with a federated credential for this
+# repository, then add these repo secrets: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, ACR_NAME.
+# Repo variables: AZURE_RG and CONTAINER_APP. See docs/SETUP.md.
 name: Deploy backend
 on:
   workflow_dispatch:
@@ -7,19 +9,39 @@ on:
     branches: [main]
     paths: ["backend/**"]
 
+permissions:
+  contents: read
+  id-token: write   # lets the job request a short-lived Azure token
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      ACR_NAME: ${{ secrets.ACR_NAME }}
+      CONTAINER_APP: ${{ vars.CONTAINER_APP }}
+      AZURE_RG: ${{ vars.AZURE_RG }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: azure/login@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21, cache: maven }
+      - name: Run the backend tests before shipping
+        run: mvn -B verify
+        working-directory: backend
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       - name: Build and push image to ACR
-        run: az acr build --registry ${{ secrets.ACR_NAME }} --image portfolio-api:${{ github.sha }} backend
+        run: az acr build --registry "$ACR_NAME" --image "portfolio-api:${GITHUB_SHA}" backend
       - name: Update container app
         run: |
           az containerapp update \
-            --name ${{ vars.CONTAINER_APP }} \
-            --resource-group ${{ vars.AZURE_RG }} \
-            --image ${{ secrets.ACR_NAME }}.azurecr.io/portfolio-api:${{ github.sha }}
+            --name "$CONTAINER_APP" \
+            --resource-group "$AZURE_RG" \
+            --image "${ACR_NAME}.azurecr.io/portfolio-api:${GITHUB_SHA}"

@@ -1,0 +1,25 @@
+# Weekly pull requests for outdated or vulnerable dependencies, so security fixes do not wait for someone to remember.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    cooldown:
+      default-days: 7   # do not adopt a release in its first days (limits the damage of a hijacked release)
+    open-pull-requests-limit: 5
+  - package-ecosystem: maven
+    directory: /backend
+    schedule: { interval: weekly }
+    cooldown:
+      default-days: 7   # do not adopt a release in its first days (limits the damage of a hijacked release)
+    open-pull-requests-limit: 5
+  - package-ecosystem: docker
+    directory: /backend
+    schedule: { interval: weekly }
+    cooldown:
+      default-days: 7   # do not adopt a release in its first days (limits the damage of a hijacked release)
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown:
+      default-days: 7   # do not adopt a release in its first days (limits the damage of a hijacked release)

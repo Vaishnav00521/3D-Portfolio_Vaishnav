@@ -8,11 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "resume": "node scripts/build-resume.mjs",
-    "contact:test": "node scripts/test-contact.mjs"
+    "contact:test": "node scripts/test-contact.mjs",
+    "test:security": "node scripts/security-tests.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
-    "framer-motion": "^15.0.1",
     "lenis": "^1.3.30",
     "lucide-react": "^1.89.0",
     "next": "16.5.1",

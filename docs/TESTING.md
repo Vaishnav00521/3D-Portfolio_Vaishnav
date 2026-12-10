@@ -26,19 +26,30 @@ All three must pass for every change. Notes:
 - ESLint includes React hooks rules that matter here, for example `react-hooks/set-state-in-effect` (do not call `setState` synchronously inside an effect; defer with `setTimeout(…, 0)` or restructure) and `jsx-no-comment-textnodes` (write `{"//"}` not a bare `//` in JSX text).
 - `next build` prints the route table. Expect: `/` ○ static; `/projects/[slug]` ◐ partial prerender with all project slugs listed; `/api/contact` ƒ dynamic; `/opengraph-image`, `/robots.txt`, `/sitemap.xml` ○.
 
-### 2.2 Backend tests (`backend/src/test/java/dev/vaishnav/portfolio/ApiTests.java`)
-`@SpringBootTest` + `@AutoConfigureMockMvc` on in-memory H2:
+### 2.2 Backend tests (`backend/src/test/java/dev/vaishnav/portfolio/`)
+17 tests, in-memory H2 with the real Flyway migration:
 
-| Test | Asserts |
+| Class | Covers |
 |---|---|
-| `contactAcceptsValidMessage` | `POST /api/contact` with valid JSON → **201** |
-| `contactRejectsBadEmail` | invalid email → **400** |
-| `visitCounterIncrements` | `POST /api/stats/visit` → 200 with numeric `visits`; `GET /api/stats` → 200 |
+| `ApiTests` | valid message → 201; bad email, control characters in the name, oversize and wrong-typed fields → 400; sixth message from one client → 429 with `Retry-After`, forged `X-Forwarded-For`/`X-Client-IP` ignored; visit counter increments and is limited at 30; security headers on every response; only `health` exposed, no details, no `env`/`heapdump`/`h2-console`, no stack trace in errors |
+| `SharedSecretTests` | with a secret configured: missing or wrong `X-Portfolio-Key` → 401; with the key, the forwarded visitor address is what gets limited; the forwarded address is ignored without the key |
+| `SlidingWindowLimiterTest` | limit and recovery; bounded table that fails closed and prunes expired keys |
+| `ProdStartupGuardTest` | `prod` refuses H2, a missing or short secret and localhost origins |
 
-Run: `cd backend && mvn verify`. Gaps worth covering next: message too short/long (400), blank name, the sixth request within 10 minutes (429), CORS preflight for an allowed and a disallowed origin, `GET /api/stats` before any visit (0), and the mail path with a mocked `JavaMailSender`.
+Run: `cd backend && mvn verify` (Maven is not on PATH by default here; see SETUP). Not yet covered: CORS preflight for allowed and disallowed origins and the mail path with a mocked `JavaMailSender`.
+
+### 2.2.1 Security regression tests (frontend)
+Start a production build with the delivery variables blanked, then run the script:
+```bash
+npm run build
+RESEND_API_KEY= CONTACT_TO_EMAIL= SHEET_WEBHOOK_URL= SHEET_WEBHOOK_SECRET= API_URL= npx next start -p 3012
+BASE_URL=http://localhost:3012 npm run test:security   # 55 checks: headers, forced browsing, methods/CORS, input validation, rate limits
+node scripts/csp-check.mjs http://localhost:3012       # headless Edge/Chrome: CSP violations and script errors on home, panel, 3 project pages, phone width
+```
+The script refuses non-localhost targets. The rate-limit checks use up the server's limits, so restart the server before running it again. Never run `csp-check` against a server that has real delivery keys: it submits the contact form once.
 
 ### 2.3 CI
-`.github/workflows/ci.yml` runs frontend (`npm ci`, lint, build) and backend (`mvn -B verify`) on every push to `main` and every pull request.
+`.github/workflows/ci.yml` runs frontend (`npm ci`, `npm audit`, `tsc`, lint, build), backend (`mvn -B verify`) and a security job (Gitleaks on the full history, Trivy on dependencies, secrets and the Dockerfile) on every push to `main` and every pull request.
 
 ## 3. Manual QA checklist
 
@@ -87,6 +98,7 @@ Run `npm run dev` (or a production build with `npm start -- -p 3010`) and open `
 - [ ] `npm run contact:test` reports OK and the email arrives (with Reply-To = test sender)
 - [ ] Honeypot (fill `website` via devtools) → success shown, nothing stored
 - [ ] Sixth submit within 10 minutes → error message (429 upstream/at route)
+- [ ] A privacy line sits under the form; typing past 100 / 200 / 3000 characters is stopped by the browser
 - [ ] Footer "· N visits" appears only when `NEXT_PUBLIC_API_URL` is set; increments once per browser session
 
 ### 3.6 Accessibility

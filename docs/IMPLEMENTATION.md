@@ -139,4 +139,4 @@ See [ARCHITECTURE §4](ARCHITECTURE.md#4-backend-architecture-backend), [API §3
 - Each global CSS block begins with a banner comment and a class prefix (`pl`, `scp`, `ld`, `cf`, `pg`, `xp`, `atm`, `ms`, …).
 - Effects that listen to scroll/resize clean up listeners and cancel rAF.
 - Anything pointer-driven checks `matchMedia` for fine pointer + hover; anything animated checks `prefers-reduced-motion`.
-- No new heavy libraries; `framer-motion` is installed but intentionally unused.
+- No new heavy libraries (the unused `framer-motion` has been removed).

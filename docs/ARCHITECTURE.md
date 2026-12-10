@@ -19,7 +19,7 @@ System design for the portfolio: frontend, backend, data flow, rendering strateg
    │                                    │ server-side fetch (API_URL)
    │  visit counter                     ▼
    │  (browser fetch,    ┌───────────────────────────────────┐
-   └──NEXT_PUBLIC_API_URL│ Spring Boot 3.4 / Java 21 (Azure   │
+   └──NEXT_PUBLIC_API_URL│ Spring Boot 4.1 / Java 21 (Azure   │
         CORS-allowed ───▶│ Container Apps, port 8080)         │
                          │  ├─ RateLimitFilter (contact)      │
                          │  ├─ ContactController → Service    │
@@ -179,7 +179,7 @@ Spring Boot
 
 ## 4. Backend architecture (`backend/`)
 
-Package `dev.vaishnav.portfolio` (Spring Boot 3.4.5, Java 21, Maven):
+Package `dev.vaishnav.portfolio` (Spring Boot 4.1.3, Java 21, Maven; also `SlidingWindowLimiter`, `ClientAddress`, `SecurityHeadersFilter`, `ProdStartupGuard`):
 
 | Class | Role |
 |---|---|
@@ -193,7 +193,7 @@ Package `dev.vaishnav.portfolio` (Spring Boot 3.4.5, Java 21, Maven):
 | `RateLimitFilter` | `OncePerRequestFilter`, 5 POSTs to `/api/contact` per 10 min per IP, in-memory deque per IP |
 | `CorsConfig` | `/api/**`, methods GET/POST, origins from `portfolio.allowed-origins` |
 
-Configuration (`application.yml`): port `${PORT:8080}`; datasource defaults to in-memory H2; `ddl-auto: update`; `open-in-view: false`; mail optional; Actuator exposes only `health`.
+Configuration (`application.yml`): port `${PORT:8080}`; datasource defaults to in-memory H2; `ddl-auto: validate` with Flyway migrations; `open-in-view: false`; mail optional; Actuator exposes only `health`.
 
 Container: multi-stage `Dockerfile` (Maven 3.9 + Temurin 21 build → Temurin 21 JRE runtime, non-root user `app` uid 1001, port 8080).
 
@@ -201,24 +201,28 @@ Container: multi-stage `Dockerfile` (Maven 3.9 + Temurin 21 build → Temurin 21
 
 | Stage | Tooling |
 |---|---|
-| Frontend CI | `.github/workflows/ci.yml` job `frontend`: Node 22, `npm ci`, `npm run lint`, `npm run build` |
-| Backend CI | job `backend`: Temurin 21, `mvn -B verify` (runs `ApiTests`) |
-| Backend deploy | `deploy-backend.yml` (push to `main` touching `backend/**`, or manual): `azure/login` → `az acr build` (image `portfolio-api:<sha>`) → `az containerapp update` |
+| Frontend CI | `.github/workflows/ci.yml` job `frontend`: Node 22, `npm ci`, `npm audit`, `tsc`, lint, build |
+| Backend CI | job `backend`: Temurin 21, `mvn -B verify` (all backend tests) |
+| Security CI | job `security`: Gitleaks over the full git history, Trivy (dependencies, secrets, Dockerfile) failing on HIGH/CRITICAL |
+| Backend deploy | `deploy-backend.yml` (push to `main` touching `backend/**`, or manual): tests → `azure/login` (OpenID Connect) → `az acr build` (image `portfolio-api:<sha>`) → `az containerapp update` |
+| Dependency updates | `.github/dependabot.yml`: weekly npm, Maven, Docker and Actions updates with a 7-day cooldown. Actions are pinned by commit SHA |
 | Frontend deploy | Any Next.js host; `NEXT_PUBLIC_*` variables are inlined at build time |
 
-Required secrets/variables for backend deploy: `AZURE_CREDENTIALS`, `ACR_NAME` (secrets); `AZURE_RG`, `CONTAINER_APP` (variables). See [SETUP](SETUP.md).
+Required secrets/variables for backend deploy: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `ACR_NAME` (secrets); `AZURE_RG`, `CONTAINER_APP` (variables). See [SETUP](SETUP.md).
 
 Build artefacts: Next writes dev output to `.next/dev` and production output to `.next`, so `npm run build` does not disturb a running `next dev`.
 
 ## 6. Environment variables
 | Variable | Side | Purpose |
 |---|---|---|
-| `NEXT_PUBLIC_SITE_URL` | build/client | Canonical URL for metadata, sitemap, robots, JSON-LD (default `http://localhost:3000`) |
+| `NEXT_PUBLIC_SITE_URL` | build/client | Canonical URL for metadata, sitemap, robots, JSON-LD. **Required for a production build** (the build fails without it); local builds use `http://localhost:3000` from `.env.local` |
+| `TRUSTED_PROXY_HOPS` | server only | Proxies in front of the app (default 1); decides which `X-Forwarded-For` entry identifies a visitor |
+| `API_SHARED_SECRET` | server only | Shared key sent to the Spring Boot API as `X-Portfolio-Key`; same value on the API |
 | `API_URL` | server only | Spring Boot base URL for the contact route (optional database copy) |
 | `RESEND_API_KEY`, `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL` | server only | Direct email delivery of contact messages |
 | `SHEET_WEBHOOK_URL`, `SHEET_WEBHOOK_SECRET` | server only | Google Sheet copy of contact messages |
 | `NEXT_PUBLIC_API_URL` | browser | Spring Boot base URL for the visit counter |
-| `PORT`, `DB_URL`, `DB_USER`, `DB_PASSWORD`, `ALLOWED_ORIGINS`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `NOTIFY_TO` | backend | See [DATABASE](DATABASE.md), [SETUP](SETUP.md) |
+| `PORT`, `DB_URL`, `DB_USER`, `DB_PASSWORD`, `ALLOWED_ORIGINS`, `API_SHARED_SECRET`, `TRUSTED_PROXIES`, `SPRING_PROFILES_ACTIVE`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `NOTIFY_TO` | backend | See [DATABASE](DATABASE.md), [SETUP](SETUP.md) |
 
 ## 7. Resume pipeline
 `npm run resume` → `scripts/build-resume.mjs` imports `src/data/resume.ts` (Node 24 native type stripping; the file has no imports), renders an HTML document with print CSS (A4, 10-12.5 mm margins, Arial 10pt, justified, heavy rule under the header, thin rule under each heading, `break-inside: avoid` on the education block), then prints it to `public/resume.pdf` through headless Microsoft Edge (or Chrome). The result is committed and served statically; it is **not** LaTeX.
@@ -233,6 +237,7 @@ Build artefacts: Next writes dev output to `.next/dev` and production output to 
 | Next route proxies the contact form | Hides `API_URL`, adds a second validation and rate-limit layer, avoids CORS for the form | Extra hop |
 | Visit counter calls the API from the browser | Simple | Needs CORS and a public API URL |
 | In-memory rate limiters | No Redis | Per instance only; reset on restart |
+| Static pages with `'unsafe-inline'` CSP | Nonces would make every page dynamic | Script injection is not blocked by CSP alone; see [SECURITY §4](SECURITY.md) |
 | Registered `@property` colours for rooms | Smooth cross-fades with plain CSS | Needs modern browsers (falls back to instant change) |
 | three.js lazy, client-only | Keeps first paint light | Hero background appears after hydration |
 

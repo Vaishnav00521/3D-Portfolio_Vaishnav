@@ -14,7 +14,7 @@ A cinematic, single-page developer portfolio for **Vaishnav Pankaj Shah**, a Jav
 | **Motion / 3D** | Lenis smooth scroll, three.js hero backdrop (custom GLSL), SVG + canvas scenery, CSS scroll-linked animation |
 | **Validation** | Zod 4 (contact route) |
 | **Contact delivery** | Email to your inbox via the Resend API (primary); Google Sheet row via Apps Script (second record); optional database copy in the backend |
-| **Backend** | Spring Boot 3.4.5, Java 21, Spring Data JPA, Bean Validation, Actuator, optional SMTP mail |
+| **Backend** | Spring Boot 4.1, Java 21, Spring Data JPA, Bean Validation, Actuator, optional SMTP mail |
 | **Database** | H2 in memory locally, PostgreSQL (for example Supabase) in production |
 | **Hosting** | Frontend: Vercel-style Next.js host. Backend: Azure Container Apps through Azure Container Registry |
 | **CI/CD** | GitHub Actions: `ci.yml` (lint + build + `mvn verify`) and `deploy-backend.yml` |
@@ -71,6 +71,7 @@ To receive contact messages in your inbox, also set `RESEND_API_KEY` and `CONTAC
 | `npm run build` | Production build |
 | `npm start` | Serve the production build |
 | `npm run lint` | ESLint (`eslint-config-next` core-web-vitals + TypeScript) |
+| `npm run test:security` | 55 security checks against a running localhost test server (see `docs/TESTING.md`) |
 | `npm run resume` | Rebuild `public/resume.pdf` from `src/data/resume.ts` (needs Microsoft Edge or Chrome installed) |
 | `npx tsc --noEmit` | Type-check |
 | `cd backend && mvn verify` | Backend build + tests |

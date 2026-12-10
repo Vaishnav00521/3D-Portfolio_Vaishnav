@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { clientIp } from "@/lib/clientIp";
+import { siteUrl } from "@/lib/site";
 
 const schema = z.object({
   // No control characters in the name: it ends up in the notification email subject on the backend.
@@ -9,15 +11,64 @@ const schema = z.object({
   website: z.string().optional(), // honeypot: real users never fill this
 });
 
-// Small in-memory limiter (per server instance). The Spring Boot backend enforces its own limit too.
+// Small in-memory limiter (per server instance): 5 messages per visitor per 10 minutes, plus a site-wide cap so that
+// no number of visitor addresses can flood the inbox. The visitor address comes from clientIp(), which only trusts the
+// entry our own proxy added to X-Forwarded-For. The Spring Boot backend enforces its own limits too.
+const WINDOW_MS = 10 * 60_000;
 const hits = new Map<string, number[]>();
+let globalHits: number[] = [];
+const GLOBAL_MAX = 60;      // messages per hour for the whole site
+const GLOBAL_WINDOW_MS = 60 * 60_000;
 function limited(ip: string) {
   const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 10 * 60_000);
+  globalHits = globalHits.filter((t) => now - t < GLOBAL_WINDOW_MS);
+  if (globalHits.length >= GLOBAL_MAX) return true;
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
   recent.push(now);
   hits.set(ip, recent);
-  if (hits.size > 5000) for (const [k, v] of hits) if (!v.some((t) => now - t < 10 * 60_000)) hits.delete(k); // keep the map bounded
-  return recent.length > 5;
+  if (hits.size > 5000) for (const [k, v] of hits) if (!v.some((t) => now - t < WINDOW_MS)) hits.delete(k); // keep the map bounded
+  if (recent.length > 5) return true;
+  globalHits.push(now);
+  return false;
+}
+
+const MAX_BODY_BYTES = 10_000; // a valid message is at most ~3.5 KB of JSON
+
+/** Reads the body as JSON without ever buffering more than MAX_BODY_BYTES. */
+async function readJson(req: Request): Promise<{ tooLarge: boolean; value: unknown }> {
+  const declared = Number(req.headers.get("content-length") ?? 0);
+  if (declared > MAX_BODY_BYTES) return { tooLarge: true, value: null };
+  if (!req.body) return { tooLarge: false, value: null };
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel().catch(() => {});
+      return { tooLarge: true, value: null };
+    }
+    chunks.push(value);
+  }
+  try {
+    return { tooLarge: false, value: JSON.parse(Buffer.concat(chunks).toString("utf8")) };
+  } catch {
+    return { tooLarge: false, value: null };
+  }
+}
+
+/** Browsers always send Origin on a cross-site POST. Refuse it unless it is this site. Tools like curl send none. */
+function foreignOrigin(req: Request): boolean {
+  const origin = req.headers.get("origin");
+  if (!origin) return false;
+  try {
+    const host = new URL(origin).host;
+    return host !== req.headers.get("host") && host !== new URL(siteUrl).host;
+  } catch {
+    return true;
+  }
 }
 
 // Delivery. Two independent channels; the visitor sees success if at least one of them accepted the message.
@@ -29,6 +80,7 @@ const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const TO = process.env.CONTACT_TO_EMAIL;
 const FROM = process.env.CONTACT_FROM_EMAIL || "Portfolio <onboarding@resend.dev>";
 const BACKEND = process.env.API_URL;
+const BACKEND_KEY = process.env.API_SHARED_SECRET; // proves to the backend that the request comes from this server
 const SHEET_URL = process.env.SHEET_WEBHOOK_URL;       // Google Apps Script web app that appends a row to a Google Sheet
 const SHEET_SECRET = process.env.SHEET_WEBHOOK_SECRET; // shared secret the script checks
 const TIMEOUT_MS = 8000;
@@ -72,11 +124,16 @@ async function sendEmail(m: Msg): Promise<boolean> {
   return (await sendOnce(m)).ok;
 }
 
-async function saveToBackend({ name, email, message }: Msg): Promise<boolean> {
+async function saveToBackend({ name, email, message }: Msg, ip: string): Promise<boolean> {
   try {
     const res = await fetch(`${BACKEND}/api/contact`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        // The backend sees only this server's address. With the shared key it also trusts the visitor address we forward,
+        // so each visitor gets their own rate limit there instead of all of them sharing one.
+        ...(BACKEND_KEY ? { "X-Portfolio-Key": BACKEND_KEY, "X-Client-IP": ip } : {}),
+      },
       body: JSON.stringify({ name, email, message }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
@@ -106,17 +163,24 @@ async function saveToSheet({ name, email, message }: Msg): Promise<boolean> {
 }
 
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  if (limited(ip)) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  if (foreignOrigin(req)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!req.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+    return NextResponse.json({ error: "Unsupported media type" }, { status: 415 });
+  }
 
-  const parsed = schema.safeParse(await req.json().catch(() => null));
+  const ip = clientIp(req.headers);
+  if (limited(ip)) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": "600" } });
+
+  const body = await readJson(req);
+  if (body.tooLarge) return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  const parsed = schema.safeParse(body.value);
   if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   if (parsed.data.website) return NextResponse.json({ ok: true }); // bots get a silent success
 
   const { name, email, message } = parsed.data;
   const jobs: Promise<boolean>[] = [];
   if (RESEND_API_KEY && TO) jobs.push(sendEmail({ name, email, message }));
-  if (BACKEND) jobs.push(saveToBackend({ name, email, message }));
+  if (BACKEND) jobs.push(saveToBackend({ name, email, message }, ip));
   if (SHEET_URL?.startsWith("https://script.google.com/") && SHEET_SECRET) jobs.push(saveToSheet({ name, email, message }));
 
   if (jobs.length === 0) {
