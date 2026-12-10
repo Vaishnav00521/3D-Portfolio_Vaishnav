@@ -201,10 +201,20 @@ Azure for Students credit expires; Render's free web service does not. `render.y
 Cloudflare Worker keep-alive (dashboard: Workers & Pages > Create > Hello World > Edit code; then Settings > Triggers > Cron `*/5 * * * *`; Settings > Variables: `TARGET=https://api.<your-domain>/api/stats`):
 ```js
 export default {
+  // Runs on the cron schedule: ping the API and log the HTTP status (visible under the Worker's Observability tab).
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(fetch(env.TARGET, { headers: { "User-Agent": "portfolio-keepalive" } }));
+    ctx.waitUntil(ping(env));
+  },
+  // Answers the dashboard preview and stray visits to the workers.dev address, so the log is not full of "no fetch() handler" errors.
+  async fetch() {
+    return new Response("portfolio keep-alive worker", { status: 200 });
   },
 };
+
+async function ping(env) {
+  const res = await fetch(env.TARGET, { headers: { "User-Agent": "portfolio-keepalive" } });
+  console.log("keepalive", res.status);
+}
 ```
 ### 7.3 Rate limiting behind a proxy
 The backend reads the first `X-Forwarded-For` address; Azure Container Apps ingress and Vercel set it. If you add another proxy in front, ensure it preserves the header, otherwise all visitors share one rate-limit bucket.
