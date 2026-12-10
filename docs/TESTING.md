@@ -10,7 +10,7 @@ What is automated, what is manual, and how to verify this particular kind of sit
 | Layer | Tool | State |
 |---|---|---|
 | Types | `npx tsc --noEmit` (strict) | Automated, run locally and implicitly by `next build` |
-| Lint | `npm run lint` (ESLint 9 + `eslint-config-next` core-web-vitals + TypeScript) | Automated, CI |
+| Lint | `npm run lint` (ESLint 10 + `eslint-config-next` core-web-vitals + TypeScript) | Automated, CI |
 | Build | `npm run build` | Automated, CI (static generation catches many runtime errors) |
 | Backend | JUnit 5 + Spring `MockMvc` (`ApiTests`) via `mvn verify` | Automated, CI |
 | Frontend unit / component tests | none | **Not present** |

@@ -8,10 +8,8 @@ updates:
       default-days: 7   # do not adopt a release in its first days (limits the damage of a hijacked release)
     open-pull-requests-limit: 5
     ignore:
-      # eslint-config-next@16 bundles plugins that support eslint <=9 and typescript <6.1; a major bump here
-      # only produces peer-dependency conflicts. @types/node follows the Node major used at runtime (24).
-      - dependency-name: eslint
-        update-types: ["version-update:semver-major"]
+      # eslint-config-next@16 supports typescript <6.1, so a TypeScript major bump only produces conflicts.
+      # @types/node follows the Node major used at runtime (24).
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
       - dependency-name: "@types/node"
