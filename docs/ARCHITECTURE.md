@@ -85,7 +85,7 @@ ContactFooter          (it is the page <footer id="contact">)
 ### 2.5 Component map
 ```
 src/components
-├─ sections/    Hero, Marquee, Story, Skills, Experience, Projects, Architecture, Impact,
+├─ sections/    Hero, Marquee, Story, Skills, Experience, Projects, Architecture, ArchitectureAtlas, Impact,
 │               Credentials, ContactFooter, SiteNav, SiteFooter, Loadout
 ├─ project/     *Detail.tsx (8), *Architecture.tsx (7), AtmCover, DetailLauncher, SupplyChainPlayground
 ├─ motion/      Reveal, SmoothScroll, RoomController, Preloader, AgentIntroArt, ScopeCursor,
@@ -94,7 +94,7 @@ src/components
 ├─ hero/        HeroBackdrop (three.js, dynamic import, ssr: false)
 └─ ui/          Section, CommandPalette, FlowDiagram, Badge, BrandIcons, VisitorCount
 ```
-Server vs client: components are server components by default; the ones that use state, effects or browser APIs start with `"use client"` (all of `motion/`, `Hero`, `Loadout`, `Experience`, `Architecture`, `Credentials`, `ContactFooter`, `SiteNav`, `CommandPalette`, `Scenery`, `DetailLauncher`, `SupplyChainPlayground`, `FlowDiagram`, `VisitorCount`, `HeroBackdrop`). `Story`, `Skills`, `Impact`, `Projects`, `Marquee`, `Section` and the `*Detail` views stay server-rendered; they use client primitives (`FadeUp`, `RevealText`) for their reveals.
+Server vs client: components are server components by default; the ones that use state, effects or browser APIs start with `"use client"` (all of `motion/`, `Hero`, `Loadout`, `Experience`, `ArchitectureAtlas`, `Credentials`, `ContactFooter`, `SiteNav`, `CommandPalette`, `Scenery`, `DetailLauncher`, `SupplyChainPlayground`, `FlowDiagram`, `VisitorCount`, `HeroBackdrop`). `Story`, `Skills`, `Impact`, `Projects`, `Architecture` (a server wrapper that hands data to `ArchitectureAtlas`), `Marquee`, `Section` and the `*Detail` views stay server-rendered; they use client primitives (`FadeUp`, `RevealText`) for their reveals.
 
 ### 2.6 Data layer
 All content is static TypeScript in `src/data/`. There is **no runtime data fetching for content**; pages are built from these modules.
@@ -106,6 +106,7 @@ All content is static TypeScript in `src/data/`. There is **no runtime data fetc
 | `experience.ts` | `Role { company, months, remote, location, title?, dates?, bullets?, tech? }[]` |
 | `projects.ts` | `Project { slug, title, tagline, category[], stack[], highlights[], featured, github?, live?, cover?, coverAlt?, coverChips?, coverWide?, coverLabel? }[]` |
 | `projectDetails.ts` | `Record<slug, { problem, architecture: FlowNode[], challenges?, learned? }>` for the generic layout |
+| `architectureAtlas.ts` | Data for the Architecture section: the 7-node reference blueprint, six patterns with evidence lines, and the eight replayable project flows. It reuses the pipelines in the detail files below and throws at build time if a project slug is unknown |
 | `atmDetail.ts`, `mindsparkDetail.ts`, `qcommerceDetail.ts`, `supplyChainDetail.ts`, `traveloopDetail.ts`, `lifeConnectDetail.ts`, `vakasaDetail.ts`, `mindAiDetail.ts` | Rich content for each panel/page: overview, feature groups, workflow, stack, architecture fan/pipelines |
 | `certifications.ts` | `Cert { name, issuer: "Microsoft"\|"Oracle"\|"Udemy", highlight? }[]` |
 | `resume.ts` | Self-contained (no imports) so Node can load it directly in `build-resume.mjs` |

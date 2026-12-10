@@ -113,6 +113,7 @@ Per-section **scenes** (`SectionScene`): `about` (ridge + mist), `constellation`
 | Principle | `.principle` | numeric index + title + text |
 | Voices list | `.voice`, `.badge` | Credentials selector and ring badge |
 | Timeline | `.xp*` | see §8 |
+| Systems atlas | `.sa*` | pattern tabs, 7-node blueprint, evidence cards, flow replay timeline (see `ArchitectureAtlas.tsx`) |
 | Detail panel | `.panel`, `.panel__sheet`, `.atm*`, `.cf*` | full-screen sheet on phones, centred sheet on desktop |
 | Command palette | `CommandPalette` | glass dialog, mono-ish list |
 | Buttons | `.btn`, `.mail` | outlined/solid emerald with arrow |
@@ -166,7 +167,7 @@ Easing: `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)`; most reveals 560-900 ms.
 
 ## 11. Accessibility design rules
 - Focus: `:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }`.
-- Never rely on hover alone: every hover interaction also responds to focus and click (Architecture nodes, FlowDiagram, Credentials list).
+- Never rely on hover alone: every hover interaction also responds to focus and click (Architecture atlas tabs and steps, FlowDiagram, Credentials list).
 - Decorative: `aria-hidden` on scenery, scenes, cursor, preloader scene, gauge, rail, duplicate marquee words.
 - Text effects keep `aria-label` with the full string.
 - Colour is never the only signal (playground uses text status + stats).

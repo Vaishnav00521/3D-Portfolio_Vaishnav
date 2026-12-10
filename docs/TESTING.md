@@ -76,7 +76,7 @@ Run `npm run dev` (or a production build with `npm start -- -p 3010`) and open `
 - [ ] **Skills:** eight groups, 4 columns ≥1024, 2 ≥640, 1 below
 - [ ] **Experience:** gold line draws with scroll; waypoint pings; "4 MONTHS" counter; gauge M01-M04 fills; chips: 4 months, Remote, Gurugram, Haryana; no placeholder text for missing fields; "Next" node at the end
 - [ ] **Projects:** eight rows alternate sides; parallax; covers load (no layout shift); each card opens the right panel
-- [ ] **Architecture:** nodes respond to hover, focus and click; description updates
+- [ ] **Architecture:** six pattern tabs switch with click and arrow keys and light the blueprint; evidence links open the right project page; the replay plays once when scrolled into view, Play/Pause/Step work, outcomes appear on the last step where defined; with reduced motion every step is shown lit and nothing auto-plays; no horizontal scroll at 390px
 - [ ] **Impact:** numbers equal 8 projects and 12 certifications (derived), plus "2" and "AZ-104"
 - [ ] **Credentials:** list switches issuer by hover/focus/click; counts correct (Microsoft 5, Oracle 5, Udemy 2)
 - [ ] **Contact:** see §3.5

@@ -32,7 +32,7 @@ In order, top to bottom (`src/app/page.tsx`):
 6. **Skills** ("Toolkit"): eight skill groups.
 7. **Experience**: mission-log timeline (Internmo, 4 months, remote, Gurugram, Haryana).
 8. **Projects**: eight projects as alternating parallax rows; each opens a "case file" detail panel.
-9. **Architecture**: interactive SVG diagram of the ATM Web3 system.
+9. **Architecture** ("How I think about systems"): six design patterns that repeat across the projects, each lighting up a reference blueprint with linked evidence, plus a step-by-step replay of a real flow from each of the eight projects.
 10. **Impact**: "By the numbers" counters.
 11. **Credentials**: Microsoft, Oracle and Udemy certifications.
 12. **Contact + footer**: contact form (to the Spring Boot API), email link, social links, resume PDF, visit counter.
