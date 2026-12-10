@@ -1,7 +1,7 @@
 # Deploys the Spring Boot API to Azure Container Apps.
 # Login uses OpenID Connect (no stored password): create an Entra app registration with a federated credential for this
 # repository, then add these repo secrets: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, ACR_NAME.
-# Repo variables: AZURE_RG and CONTAINER_APP. See docs/SETUP.md.
+# Repo variables: AZURE_RG and CONTAINER_APP. Until both variables exist the job is skipped. See docs/SETUP.md.
 name: Deploy backend
 on:
   workflow_dispatch:
@@ -19,6 +19,8 @@ concurrency:
 
 jobs:
   deploy:
+    # Skipped (not failed) until you have created the Azure resources and added the repo variables CONTAINER_APP and AZURE_RG.
+    if: ${{ vars.CONTAINER_APP != '' && vars.AZURE_RG != '' }}
     runs-on: ubuntu-latest
     env:
       ACR_NAME: ${{ secrets.ACR_NAME }}

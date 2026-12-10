@@ -176,7 +176,7 @@ Build command `npm run build`; Node 22.
 1. Create a resource group, an **Azure Container Registry** and a **Container App** (external ingress, target port **8080**).
 2. Set container-app environment variables/secrets: `DB_URL`, `DB_USER`, `DB_PASSWORD` (PostgreSQL, for example Supabase), `ALLOWED_ORIGINS=https://<your-domain>`, `API_SHARED_SECRET` (24+ characters, same as the frontend host). The image runs the `prod` profile, which refuses to start without a non-H2 `DB_URL`, the secret and a non-localhost origin. and optionally `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `NOTIFY_TO`.
 3. In Azure create an Entra app registration with a **federated credential** for this repository (branch `main`) and give it permission to push to the registry and update the container app. In the GitHub repo add **secrets** `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` (no password is stored) and `ACR_NAME`, and **variables** `AZURE_RG` and `CONTAINER_APP`.
-4. Push a change under `backend/**` to `main`, or run **Deploy backend** manually. The workflow builds `portfolio-api:<sha>` with `az acr build` and updates the container app image.
+4. Push a change under `backend/**` to `main`, or run **Deploy backend** manually. Until the repo variables `CONTAINER_APP` and `AZURE_RG` exist, the workflow is skipped instead of failing. The workflow builds `portfolio-api:<sha>` with `az acr build` and updates the container app image.
 5. Verify: `https://<api>/actuator/health` returns `{"status":"UP"}`.
 6. Set `API_URL` and `NEXT_PUBLIC_API_URL` on the frontend host to the API URL and redeploy the frontend.
 
