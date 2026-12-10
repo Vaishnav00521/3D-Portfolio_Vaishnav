@@ -7,7 +7,7 @@ COPY src ./src
 # The tests run as part of the image build: an image is never produced from code that fails them.
 RUN mvn -q -B package
 
-FROM eclipse-temurin:21-jre@sha256:deee19a121792ea973a52def16ed7c845f981a594df0d6a2720023b0d1ea256b
+FROM eclipse-temurin:24-jre@sha256:8cb2387a28af84cf0db0948d9c67d4480192f4e567027a3963f145d218e8b4f2
 WORKDIR /app
 # Pick up OS security patches that are newer than the pinned base image.
 # DEBIAN_FRONTEND=noninteractive stops apt probing for a terminal (the long "debconf: unable to initialize frontend" blocks in build logs).
