@@ -1,0 +1,32 @@
+# Render Blueprint for the Spring Boot API (free plan, no card needed for the free web service).
+# Render: New > Blueprint > pick this repository. It asks for the values marked "sync: false" once; they are stored
+# in Render, never in this file. See docs/SETUP.md section 7.3.
+services:
+  - type: web
+    name: portfolio-api
+    runtime: docker
+    plan: free
+    region: singapore       # closest Render region to India; pick a Supabase region near it (Mumbai or Singapore)
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - backend/**        # a frontend-only push does not redeploy the API
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      # The free plan has 512 MB. With these flags the API used about 195 MB under a 512 MB cap in a local test.
+      - key: JAVA_TOOL_OPTIONS
+        value: -XX:MaxRAMPercentage=65 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k -XX:MaxMetaspaceSize=128m
+      - key: DB_URL            # jdbc:postgresql://<supabase session-pooler host>:5432/postgres?sslmode=require
+        sync: false
+      - key: DB_USER           # postgres.<project ref>
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: API_SHARED_SECRET # same value as on Vercel, 24+ random characters
+        sync: false
+      - key: ALLOWED_ORIGINS   # https://<your-vercel-domain>, no trailing slash
+        sync: false

@@ -187,6 +187,25 @@ docker build -t portfolio-api .
 docker run --rm -p 8080:8080 portfolio-api
 ```
 
+
+### 7.3 Backend: Render free plan (permanent alternative to Azure)
+Azure for Students credit expires; Render's free web service does not. `render.yaml` at the repo root is a Blueprint for it.
+1. **Database.** Create a free PostgreSQL project at Supabase (region Mumbai or Singapore) and note the **Session pooler** host and user (`postgres.<ref>`). Do not use the direct connection (IPv6 only).
+2. **Service.** Render: **New > Blueprint**, pick this repository, and enter the five values it asks for (`DB_URL`, `DB_USER`, `DB_PASSWORD`, `API_SHARED_SECRET`, `ALLOWED_ORIGINS`). Wait for `/actuator/health` to answer `{"status":"UP"}`.
+3. **Domain (optional).** Render > service > Settings > Custom Domains > add `api.<your-domain>`, then add the CNAME record Render shows in your DNS provider. Remove any existing A/AAAA record for the `api` name first, or the certificate stays pending.
+4. **Vercel.** Set `API_URL` and `NEXT_PUBLIC_API_URL` to the API address, `API_SHARED_SECRET` to the same value as in Render, `TRUSTED_PROXY_HOPS=1`, then redeploy (the `NEXT_PUBLIC_` value is baked in at build time and the CSP `connect-src` is built from it). If the site gets its own domain, also set `NEXT_PUBLIC_SITE_URL` and add that origin to the API's `ALLOWED_ORIGINS` (comma separated; `www` and the bare domain are different origins).
+5. **Keep it awake.** The free plan sleeps after 15 minutes without inbound traffic and takes about a minute to wake. A service cannot ping itself, so use an external scheduler that requests `GET /api/stats` every 5 minutes: a Cloudflare Worker with a cron trigger (below) and/or UptimeRobot. That endpoint does not change the visit counter, is not rate limited, and reads the database, which also stops a free Supabase project pausing after 7 idle days.
+6. **Limits.** 750 free instance hours per month are shared by the whole Render workspace, so one always-on service fits (about 744 h) and a second free service would not. Render may also restart a free service at any time, so the first request after a restart can be slow; the contact form does not depend on the API.
+7. **Memory.** In a local test under a 512 MB cap the API used about 195 MB with the `JAVA_TOOL_OPTIONS` in `render.yaml` (about 245 MB without) and started in 26 s at half a CPU; Render's free plan has less CPU, so start-up is slower there.
+
+Cloudflare Worker keep-alive (dashboard: Workers & Pages > Create > Hello World > Edit code; then Settings > Triggers > Cron `*/5 * * * *`; Settings > Variables: `TARGET=https://api.<your-domain>/api/stats`):
+```js
+export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(fetch(env.TARGET, { headers: { "User-Agent": "portfolio-keepalive" } }));
+  },
+};
+```
 ### 7.3 Rate limiting behind a proxy
 The backend reads the first `X-Forwarded-For` address; Azure Container Apps ingress and Vercel set it. If you add another proxy in front, ensure it preserves the header, otherwise all visitors share one rate-limit bucket.
 
