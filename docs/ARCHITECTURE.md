@@ -190,6 +190,7 @@ Package `dev.vaishnav.portfolio` (Spring Boot 4.1.3, Java 21, Maven; also `Slidi
 | `ContactService` | Persists, then optionally sends email through `JavaMailSender` (only when `spring.mail.host` and `portfolio.notify-to` are set) |
 | `ContactMessage` / `ContactMessageRepository` | JPA entity / repository, table `contact_messages` |
 | `StatsController` | `GET /api/stats`, `POST /api/stats/visit` (transactional) |
+| `RootController` | `GET /` returns a static "running" JSON so the bare API address is not Spring's Whitelabel 404 page |
 | `SiteStat` / `SiteStatRepository` | Single-row counter, table `site_stats` (id 1) |
 | `RateLimitFilter` | `OncePerRequestFilter`, 5 POSTs to `/api/contact` per 10 min per IP, in-memory deque per IP |
 | `CorsConfig` | `/api/**`, methods GET/POST, origins from `portfolio.allowed-origins` |

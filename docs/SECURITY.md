@@ -11,7 +11,7 @@
 |---|---|
 | Can visitors log in? | No |
 | Is there an admin area? | No. Stored contact messages are read straight from the database (or arrive by email) |
-| Are any endpoints protected? | No: `POST /api/contact`, `GET /api/stats`, `POST /api/stats/visit`, `GET /actuator/health` are public |
+| Are any endpoints protected? | No: `POST /api/contact`, `GET /api/stats`, `POST /api/stats/visit`, `GET /actuator/health` (and a static `GET /` "running" message) are public |
 | Is Spring Security on the classpath? | No (`pom.xml` has web, validation, JPA, mail, actuator only) |
 | Tokens / JWT in this repo? | None. "JWT" appears only as **content**: several portfolio projects (ATM, Mind AI…) describe JWT-secured architectures |
 | Sessions / cookies | The app sets none. The only client storage is `sessionStorage["visited"]` (visit counter flag). Vercel Analytics is cookie-less |

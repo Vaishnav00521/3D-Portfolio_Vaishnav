@@ -18,7 +18,8 @@ public class ProdStartupGuard {
             throw new IllegalStateException("API_SHARED_SECRET must be set to at least 24 characters in production.");
         }
         if (origins.contains("localhost")) {
-            throw new IllegalStateException("ALLOWED_ORIGINS still points at localhost: set it to the real site origin.");
+            // Origins are public site addresses, not secrets, so showing the value makes "unset" vs "typo" obvious in the host's log.
+            throw new IllegalStateException("ALLOWED_ORIGINS is \"" + origins + "\" and still points at localhost: set it to the real site origin, e.g. https://your-site.vercel.app (no trailing slash).");
         }
     }
 }

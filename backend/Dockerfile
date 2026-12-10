@@ -10,7 +10,12 @@ RUN mvn -q -B package
 FROM eclipse-temurin:21-jre@sha256:deee19a121792ea973a52def16ed7c845f981a594df0d6a2720023b0d1ea256b
 WORKDIR /app
 # Pick up OS security patches that are newer than the pinned base image.
-RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* && useradd -r -u 1001 app
+# DEBIAN_FRONTEND=noninteractive stops apt probing for a terminal (the long "debconf: unable to initialize frontend" blocks in build logs).
+RUN export DEBIAN_FRONTEND=noninteractive \
+    && apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd -u 1001 -M -s /usr/sbin/nologin app
 COPY --from=build /app/target/portfolio-api-*.jar app.jar
 USER app
 # Production refuses to start without DB_URL, API_SHARED_SECRET and a real ALLOWED_ORIGINS (see ProdStartupGuard).

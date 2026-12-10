@@ -72,6 +72,14 @@ class ApiTests {
     }
 
     @Test
+    void rootAnswersWithAServiceMessageInsteadOfAWhitelabelPage() throws Exception {
+        mvc.perform(get("/"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.service").value("portfolio-api"))
+            .andExpect(jsonPath("$.status").value("running"));
+    }
+
+    @Test
     void responsesCarrySecurityHeaders() throws Exception {
         mvc.perform(get("/api/stats"))
             .andExpect(header().string("X-Content-Type-Options", "nosniff"))

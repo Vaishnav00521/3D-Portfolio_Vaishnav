@@ -10,7 +10,7 @@ Two HTTP surfaces exist: the **Next.js route** that the website calls, and the *
 | Surface | Base URL (local) | Endpoints |
 |---|---|---|
 | Next.js (website) | `http://localhost:3000` | `POST /api/contact`, `GET /robots.txt`, `GET /sitemap.xml`, `GET /opengraph-image` |
-| Spring Boot | `http://localhost:8080` (`API_URL` / `NEXT_PUBLIC_API_URL`) | `POST /api/contact`, `GET /api/stats`, `POST /api/stats/visit`, `GET /actuator/health` |
+| Spring Boot | `http://localhost:8080` (`API_URL` / `NEXT_PUBLIC_API_URL`) | `POST /api/contact`, `GET /api/stats`, `POST /api/stats/visit`, `GET /actuator/health`, `GET /` (static `{"service":"portfolio-api","status":"running"}`) |
 
 - Format: JSON (`Content-Type: application/json`).
 - Authentication: **none** (public endpoints, abuse-limited). See [SECURITY](SECURITY.md).
