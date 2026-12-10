@@ -41,15 +41,54 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 # Spring Boot API
 API_URL=http://localhost:8080            # server only: used by /api/contact
 NEXT_PUBLIC_API_URL=http://localhost:8080 # browser: used by the visit counter
+
+# Contact form -> your inbox (server-only). See section 3.1.
+RESEND_API_KEY=re_...
+CONTACT_TO_EMAIL=<the address that should receive messages>
 ```
 
 | Variable | If missing |
 |---|---|
 | `NEXT_PUBLIC_SITE_URL` | Defaults to `http://localhost:3000` (set the real domain for production) |
-| `API_URL` | Contact route succeeds but **only logs the sender's name**; nothing is stored or emailed |
+| `SHEET_WEBHOOK_URL` + `SHEET_WEBHOOK_SECRET` | No Google Sheet copy (optional) |
+| `RESEND_API_KEY` + `CONTACT_TO_EMAIL` | No email delivery. In development the contact route logs only the sender's name and succeeds; **in production it answers 503** so the visitor is told to email directly |
+| `CONTACT_FROM_EMAIL` | Defaults to Resend's test sender `Portfolio <onboarding@resend.dev>` |
+| `API_URL` | No database copy of messages |
 | `NEXT_PUBLIC_API_URL` | The visit counter is not rendered |
 
 `NEXT_PUBLIC_*` values are baked into the client bundle at build time; restart the dev server or rebuild after changing them.
+
+## 3.1 Receive contact messages in your inbox (recommended)
+1. Create a free account at https://resend.com **using the same email address that should receive the messages**. (Resend's built-in test sender can only deliver to the account owner's own address, which is exactly this use.)
+2. Create an **API key with "Sending access"** only.
+3. Set on your host (and in `.env.local` for local testing): `RESEND_API_KEY=<key>` and `CONTACT_TO_EMAIL=<your address>`. Server-only; never prefix with `NEXT_PUBLIC_`; never commit.
+4. **Verify with one command:** `npm run contact:test` (reads `.env.local`) sends a test email and tells you exactly what is wrong if it fails (bad key, wrong recipient for the test sender, rate limit). It never prints the key.
+5. Redeploy / restart the site, submit the form once; the message arrives with *Reply-To* set to the visitor, so Reply answers them. Check spam the first time and mark it "not spam".
+
+Permanence: the key does not expire; the setup is one-time. If delivery ever fails, the route retries once for temporary errors and logs the provider's status and error name (never message text), and the form shows the visitor a prefilled "send by email instead" link, so no message is lost.
+6. Optional: verify your own domain in Resend and set `CONTACT_FROM_EMAIL=Portfolio <contact@your-domain>` for a branded sender.
+
+Do not also set `MAIL_HOST`/`NOTIFY_TO` on the backend, or each message will be emailed twice.
+
+## 3.2 Keep every message in a Google Sheet (second place, recommended)
+Your inbox is place one. A Google Sheet is a second, searchable record that downloads as Excel (File > Download > .xlsx) at any time. (A website cannot write into a local Excel or Word file; a Google Sheet is the practical equivalent.)
+
+1. Create a Google Sheet (any name) in your Google account.
+2. **Extensions > Apps Script.** Delete the sample code, paste the contents of `scripts/google-sheet-webhook.gs`, save.
+3. **Project Settings (gear) > Script properties > Add script property:** name `SECRET`, value a long random string (for example 40 random characters). Keep a copy.
+4. **Deploy > New deployment > type Web app.** *Execute as:* **Me**. *Who has access:* **Anyone**. Deploy, approve the permissions, and copy the **Web app URL** (ends in `/exec`).
+5. Add to `.env.local` and to your hosting provider (server-only, never committed):
+   ```
+   SHEET_WEBHOOK_URL=<the Web app URL>
+   SHEET_WEBHOOK_SECRET=<the same random string as SECRET>
+   ```
+6. Run `npm run contact:test`: it adds one test row (tab **Messages**) and reports success. Delete the test row.
+
+The script carries an `@OnlyCurrentDoc` line, so Google asks permission only for this one spreadsheet, not all of them. Google will still show "Google hasn't verified this app" because it is your own unpublished script: choose *Advanced > Go to ... (unsafe) > Allow*.
+
+Each message becomes a row: *Received (UTC), Name, Email, Message*. Cells are plain text, so a message starting with `=` can never run as a formula. Anyone with the web app URL still needs the secret to add a row. If you change the script, redeploy via *Deploy > Manage deployments > Edit > New version*.
+
+A Google Form is an alternative, but its submit address is unofficial and can change; the Apps Script route above is official and checks a secret.
 
 ## 3. Run the backend (optional)
 
@@ -90,6 +129,7 @@ Email is sent only when both `MAIL_HOST` and `NOTIFY_TO` are non-empty.
 | `npm run build` | Production build (output `.next`; the dev server uses `.next/dev`, so both can run together) |
 | `npm start` | Serve the production build on port 3000 (`-p 3010` for another port) |
 | `npm run resume` | Rebuild `public/resume.pdf` |
+| `npm run contact:test` | Send a test email (Resend) and a test row (Google Sheet) and diagnose failures |
 | `cd backend && mvn verify` | Compile and run backend tests |
 | `cd backend && mvn spring-boot:run` | Run the API |
 

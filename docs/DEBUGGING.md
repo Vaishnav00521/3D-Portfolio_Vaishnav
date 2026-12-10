@@ -62,12 +62,18 @@ Seven links need the compaction rule at 768-1199px (end of the nav block in `glo
 | Check | Meaning |
 |---|---|
 | Network tab: `/api/contact` status | 400 invalid input; 429 rate limit (5 per 10 min per IP); 502 backend problem |
-| `API_URL` set? | If unset the route returns 200 and drops the message (so an error means something else) |
-| 502 "Upstream unreachable" | Backend not running, wrong URL, or blocked network |
-| 502 "Upstream error" | Backend returned non-2xx: validation, its own 429, or a 500 (see its logs) |
+| 503 "Not configured" | Production with neither `RESEND_API_KEY` + `CONTACT_TO_EMAIL` nor `API_URL` set |
+| 502 "Delivery failed" | Every channel failed: invalid or revoked Resend key, recipient not allowed for the test sender (account email must equal `CONTACT_TO_EMAIL`), backend down or returning non-2xx, timeout |
 
-### Contact form says "sent" but nothing is stored
-`API_URL` is not set (or the honeypot `website` was filled, for example by browser autofill, though the field is hidden). Check `.env.local` and restart the dev server.
+### Messages do not appear in the Google Sheet
+Run `npm run contact:test`. "secret does not match" means `SHEET_WEBHOOK_SECRET` differs from the script property `SECRET`. Otherwise check the URL is the deployed Web app (ends in `/exec`), access is **Anyone**, and that you redeployed a **new version** after editing the script.
+
+### Contact form says "sent" but no email arrives
+First run `npm run contact:test`: it reproduces the send with your settings and names the problem.
+- Development with nothing configured: the route succeeds and only logs (by design). Set `RESEND_API_KEY` and `CONTACT_TO_EMAIL` in `.env.local` and restart.
+- Check the spam folder; the first message from a new sender is often filtered.
+- With the default test sender, `CONTACT_TO_EMAIL` must be the address the Resend account was created with.
+- The honeypot `website` field being filled (browser autofill) returns success without sending.
 
 ### Visit counter doesn't show
 `NEXT_PUBLIC_API_URL` missing (baked at build time: restart/rebuild), CORS blocking (`ALLOWED_ORIGINS` must include the site's origin exactly, scheme and port), or the API is down. The component swallows errors silently; look at the Network tab.

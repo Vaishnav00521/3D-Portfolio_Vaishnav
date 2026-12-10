@@ -160,9 +160,12 @@ Next route handler
   1. per-IP limiter (in memory): >5 in 10 min → 429
   2. zod validate → 400 on failure
   3. honeypot `website` filled → 200 {ok:true} (silently dropped)
-  4. API_URL unset → console.log(name only) → 200 {ok:true}
-  5. fetch ${API_URL}/api/contact (JSON, without the honeypot)
-        ok → 200 {ok:true};  non-2xx → 502;  network error → 502
+  4. deliver in parallel, 8 s timeout each:
+       a. RESEND_API_KEY + CONTACT_TO_EMAIL set → email to the owner via the Resend API (Reply-To = visitor)
+       b. SHEET_WEBHOOK_URL + SHEET_WEBHOOK_SECRET set → append a row to the owner's Google Sheet (Apps Script)
+       c. API_URL set → forward {name,email,message} to the Spring Boot API (database copy)
+  5. ≥1 channel ok → 200 {ok:true};  all failed → 502;
+     none configured → 503 in production (200 + log in development)
         │
 Spring Boot
   RateLimitFilter (5 / 10 min / IP, X-Forwarded-For aware) → 429
@@ -211,7 +214,9 @@ Build artefacts: Next writes dev output to `.next/dev` and production output to 
 | Variable | Side | Purpose |
 |---|---|---|
 | `NEXT_PUBLIC_SITE_URL` | build/client | Canonical URL for metadata, sitemap, robots, JSON-LD (default `http://localhost:3000`) |
-| `API_URL` | server only | Spring Boot base URL for the contact route |
+| `API_URL` | server only | Spring Boot base URL for the contact route (optional database copy) |
+| `RESEND_API_KEY`, `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL` | server only | Direct email delivery of contact messages |
+| `SHEET_WEBHOOK_URL`, `SHEET_WEBHOOK_SECRET` | server only | Google Sheet copy of contact messages |
 | `NEXT_PUBLIC_API_URL` | browser | Spring Boot base URL for the visit counter |
 | `PORT`, `DB_URL`, `DB_USER`, `DB_PASSWORD`, `ALLOWED_ORIGINS`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `NOTIFY_TO` | backend | See [DATABASE](DATABASE.md), [SETUP](SETUP.md) |
 

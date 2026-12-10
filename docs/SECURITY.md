@@ -22,7 +22,7 @@ If an admin view of messages is ever added, it must be authenticated (for exampl
 
 | Asset | Threat | Control today |
 |---|---|---|
-| Contact form → inbox/DB | Spam, bot floods | Honeypot field, per-IP rate limit in Next route (5/10 min) **and** backend (5/10 min), size limits |
+| Contact form → inbox/DB | Spam, bot floods, silent message loss | Honeypot field, per-IP rate limit in Next route (5/10 min) **and** backend (5/10 min), size limits |
 | Database | Injection, bulk insert | Spring Data JPA (parameterised), Bean Validation, length limits |
 | Visitor personal data (name, email, message) | Disclosure | Stored only in the DB; not logged (the Next route logs the name only, and only when no backend is configured); no IP/User-Agent stored |
 | Backend availability | Abuse of public endpoints | Rate limit on contact; counter endpoint is cheap but unlimited; container platform limits |
@@ -37,6 +37,14 @@ If an admin view of messages is ever added, it must be authenticated (for exampl
 - **Next route (Zod):** `name` 1-100 with no control characters, `email` valid ≤200, `message` 5-3000, all trimmed; invalid JSON → 400.
 - **Backend (Bean Validation):** `@NotBlank`, `@Email`, `@Size` (and `@Pattern` rejecting control characters in `name`) mirroring the same limits; entity columns enforce lengths (100 / 200 / 3000).
 - Mismatch is intentional: the backend never trusts the Next route.
+
+### 3.1.1 Delivery safety
+- Messages are emailed through the Resend HTTP API from the **server**: the API key and the recipient address are server-only environment variables (`RESEND_API_KEY`, `CONTACT_TO_EMAIL`), never exposed to the browser and never committed. Use a key with *sending access* only; rotate it if it leaks.
+- The email is plain text, built from validated fields; the JSON API means there is no mail-header injection surface (the visitor's address is only `reply_to`, and control characters are already rejected in `name`).
+- Delivery uses independent channels (email, optional database copy) with 8 s timeouts. The visitor sees success if **either** accepted the message; if none is configured in production the route answers 503, so a message is never silently lost.
+- Rate limits (5 per 10 min per IP) cap how much of the provider's free quota an attacker can burn.
+- The Google Sheet channel posts only to `https://script.google.com/` URLs (a different URL in the setting is ignored), carries a shared secret that the script checks, and writes cells as plain text so a message beginning with `=`, `+`, `-` or `@` cannot execute as a spreadsheet formula. The web app URL is public by design (access "Anyone"); the secret is what authorises a write, so keep it server-only and rotate it by changing the script property and the environment variable together.
+- Prefer this over putting your Gmail password in an SMTP setting: a leaked Resend key can only send mail, whereas an SMTP app password is a login to your mailbox.
 
 ### 3.2 Abuse control
 - **Honeypot:** hidden `website` input (`tabIndex=-1`, `autoComplete="off"`, `display:none`, `aria-hidden`). If filled, the Next route returns `{ok:true}` without forwarding, so bots learn nothing.

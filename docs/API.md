@@ -41,17 +41,20 @@ File: `src/app/api/contact/route.ts`. Called by the contact form in `ContactFoot
 1. **Rate limit** by client IP (`x-forwarded-for` first value, else `"unknown"`): more than 5 requests in 10 minutes → `429`. (Counts every request, including invalid ones.)
 2. **Validate** with Zod → `400` on any failure (or non-JSON body).
 3. **Honeypot**: if `website` is non-empty → `200 {"ok": true}` and nothing is forwarded.
-4. **No backend configured** (`API_URL` unset) → logs only the sender's name, returns `200 {"ok": true}`. The message is **not stored**.
-5. **Forward** `{ name, email, message }` to `${API_URL}/api/contact`.
+4. **Deliver** through every configured channel in parallel (8 s timeout each):
+   - **Email** (when `RESEND_API_KEY` and `CONTACT_TO_EMAIL` are set): sent to the owner through the Resend HTTP API, `Reply-To` = the visitor, subject `Portfolio message from <name>`.
+   - **Database copy** (when `API_URL` is set): forwarded to the Spring Boot `POST /api/contact`.
+   - **Google Sheet row** (when `SHEET_WEBHOOK_URL` starts with `https://script.google.com/` and `SHEET_WEBHOOK_SECRET` is set): a JSON body `{ secret, name, email, message }` is posted to an Apps Script web app (`scripts/google-sheet-webhook.gs`) that appends a row. 10 s timeout.
+5. Success if **at least one** channel accepted the message. If none is configured: `503` in production (a message is never silently dropped), `200` with a console log in development.
 
 ### Responses
 | Status | Body | When |
 |---|---|---|
-| `200` | `{ "ok": true }` | Accepted (forwarded, honeypot, or no backend configured) |
+| `200` | `{ "ok": true }` | At least one channel accepted it (or honeypot, or dev mode with nothing configured) |
 | `400` | `{ "error": "Invalid input" }` | Schema failure or unparsable JSON |
 | `429` | `{ "error": "Too many requests" }` | Rate limit |
-| `502` | `{ "error": "Upstream error" }` | Backend replied with a non-2xx status (including its own 400/429) |
-| `502` | `{ "error": "Upstream unreachable" }` | Network failure reaching the backend |
+| `502` | `{ "error": "Delivery failed" }` | Every configured channel failed (provider or backend error, timeout, network) |
+| `503` | `{ "error": "Not configured" }` | Production, and neither email nor backend is configured |
 
 The form shows "Message sent. Thank you." on `res.ok`, otherwise "Something went wrong. Please email me directly."
 
@@ -114,7 +117,7 @@ Spring Actuator health (the only exposed Actuator endpoint). Used as the contain
 | `GET /opengraph-image` | PNG 1200×630: "vaishnav.dev", "Vaishnav Shah", "Java Cloud Developer", stack line, emerald gradient |
 
 ## 5. Error handling conventions
-- The Next route never leaks backend details; failures are generic (`Upstream error` / `Upstream unreachable`).
+- The Next route never leaks provider or backend details; failures are generic (`Delivery failed` / `Not configured`).
 - The browser treats any non-OK status the same way (generic failure message).
 - The visit counter swallows all errors silently and renders nothing.
 

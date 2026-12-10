@@ -5,6 +5,14 @@ The portfolio's only persistent store belongs to the Spring Boot backend (`backe
 
 ---
 
+## 0. Where do contact messages go?
+| Channel | Stored where | When |
+|---|---|---|
+| **Email** | Your inbox (the `CONTACT_TO_EMAIL` address), sent by the Next route through Resend | Whenever `RESEND_API_KEY` and `CONTACT_TO_EMAIL` are set. **Primary channel; the website works without any database** |
+| **Google Sheet** | A tab named `Messages` in your Google Sheet (columns: Received (UTC), Name, Email, Message), written by an Apps Script web app. Downloadable as .xlsx | When `SHEET_WEBHOOK_URL` and `SHEET_WEBHOOK_SECRET` are set. **Recommended second record** |
+| **Database copy** | Table `contact_messages` in the Spring Boot backend's database (H2 in memory locally, PostgreSQL in production) | Only when `API_URL` points at a running backend. Optional backup / archive |
+| Neither configured | Nowhere. Development: logged (name only). Production: the route answers 503 | |
+
 ## 1. Engines
 
 | Environment | Engine | How it is selected |

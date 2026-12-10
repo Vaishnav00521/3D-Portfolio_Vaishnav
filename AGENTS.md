@@ -32,6 +32,7 @@ npx tsc --noEmit     # type-check
 npm run lint         # ESLint
 npm run build        # production build (separate output from dev in Next 16)
 npm run resume       # rebuild public/resume.pdf from src/data/resume.ts (needs Edge/Chrome)
+npm run contact:test # send a test email through the Resend settings in .env.local
 cd backend && mvn verify
 ```
 
@@ -70,7 +71,7 @@ A change is done when `tsc`, `lint` and `build` all pass. There is no frontend t
 - Dev server blocks requests from origins other than `localhost` unless listed in `allowedDevOrigins` (only `127.0.0.1` is). Open the site as `http://localhost:3000`, or hydration fails silently.
 - The preloader is shown on **every** full load of the plain URL by design; there is no session memory and no query flag.
 - `framer-motion` is installed but not imported anywhere; do not assume it is in use.
-- With no `API_URL`, the contact route reports success but stores nothing.
+- Contact delivery: `RESEND_API_KEY` + `CONTACT_TO_EMAIL` email the owner directly; `SHEET_WEBHOOK_URL` + `SHEET_WEBHOOK_SECRET` add a Google Sheet row; `API_URL` adds a database copy. With neither, dev logs and succeeds, production returns 503. Never commit these values.
 - `profile.location` says "Dhule, India" while the resume and JSON-LD say Vadodara. Ask the owner before "fixing" either.
 - Headless browser tests: animations and IntersectionObserver only advance when frames render; see `docs/DEBUGGING.md`.
 

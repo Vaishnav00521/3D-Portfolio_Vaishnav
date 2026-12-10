@@ -13,6 +13,7 @@ A cinematic, single-page developer portfolio for **Vaishnav Pankaj Shah**, a Jav
 | **Frontend** | Next.js 16.5.1 (App Router, Turbopack, `cacheComponents`), React 19.3.1, TypeScript 5, Tailwind CSS 4.3.3 (plus a large hand-written `globals.css`) |
 | **Motion / 3D** | Lenis smooth scroll, three.js hero backdrop (custom GLSL), SVG + canvas scenery, CSS scroll-linked animation |
 | **Validation** | Zod 4 (contact route) |
+| **Contact delivery** | Email to your inbox via the Resend API (primary); Google Sheet row via Apps Script (second record); optional database copy in the backend |
 | **Backend** | Spring Boot 3.4.5, Java 21, Spring Data JPA, Bean Validation, Actuator, optional SMTP mail |
 | **Database** | H2 in memory locally, PostgreSQL (for example Supabase) in production |
 | **Hosting** | Frontend: Vercel-style Next.js host. Backend: Azure Container Apps through Azure Container Registry |
@@ -60,7 +61,7 @@ API_URL=http://localhost:8080
 NEXT_PUBLIC_API_URL=http://localhost:8080
 ```
 
-Without those variables the site still works: the contact form reports success but only logs the sender's name server-side (nothing is stored), and the visit counter is hidden.
+To receive contact messages in your inbox, also set `RESEND_API_KEY` and `CONTACT_TO_EMAIL` (see [docs/SETUP.md §3.1](docs/SETUP.md#31-receive-contact-messages-in-your-inbox-recommended)). Without those variables the site still works in development (the form succeeds and only logs the sender's name, nothing is delivered), the visit counter is hidden, and in production the form answers with an error that asks visitors to email you directly.
 
 ## Scripts
 

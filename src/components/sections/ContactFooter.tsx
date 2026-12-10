@@ -7,17 +7,24 @@ import { profile } from "@/data/profile";
 
 export function ContactFooter() {
   const [status, setStatus] = useState<"idle" | "sending" | "ok" | "error">("idle");
+  const [fallback, setFallback] = useState("");   // a ready-to-send mailto link, shown only when delivery failed
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     setStatus("sending");
-    try {
-      const res = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
-      setStatus(res.ok ? "ok" : "error");
-      if (res.ok) form.reset();
-    } catch {
+    setFallback("");
+    const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    // If delivery fails for any reason, the visitor's words are not lost: offer the same message as an email from their own mail app.
+    const failed = () => {
+      setFallback(`mailto:${profile.email}?subject=${encodeURIComponent(`Portfolio message from ${data.name ?? ""}`)}&body=${encodeURIComponent(data.message ?? "")}`);
       setStatus("error");
+    };
+    try {
+      const res = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+      if (res.ok) { setStatus("ok"); form.reset(); } else failed();
+    } catch {
+      failed();
     }
   }
 
@@ -42,7 +49,11 @@ export function ContactFooter() {
               <input name="website" tabIndex={-1} autoComplete="off" style={{ display: "none" }} aria-hidden />
               <button className="btn" disabled={status === "sending"}>{status === "sending" ? "Sending…" : "Send message"} <span aria-hidden>↗</span></button>
               {status === "ok" && <p className="label" style={{ color: "var(--accent)" }}>Message sent. Thank you.</p>}
-              {status === "error" && <p className="label" style={{ color: "#f87171" }}>Something went wrong. Please email me directly.</p>}
+              {status === "error" && (
+                <p className="label" style={{ color: "#f87171" }} role="alert">
+                  Something went wrong. {fallback ? <a href={fallback} style={{ textDecoration: "underline" }}>Send this message by email instead</a> : "Please email me directly."}
+                </p>
+              )}
             </form>
           </FadeUp>
         </div>

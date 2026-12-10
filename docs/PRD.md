@@ -110,8 +110,9 @@ The eight projects (`src/data/projects.ts`): **ATM Simulation with Web3 Security
 | C-1 | Form: name, email, message; client states idle / sending / ok / error with accessible messages | P0 |
 | C-2 | Server validation: name 1-100, email valid ≤200, message 5-3000 (trimmed); invalid → 400 | P0 |
 | C-3 | Spam defence: hidden honeypot field `website` (bots get a silent success), per-IP rate limit 5 per 10 min (HTTP 429) at both the Next route and the backend | P0 |
-| C-4 | Forward to the Spring Boot API when `API_URL` is set; persist the message; optionally email the owner (reply-to the sender) | P0 |
-| C-5 | When no backend is configured the route succeeds and logs only the sender's name (no storage), so local development works | P1 |
+| C-4 | Email every accepted message straight to the owner's inbox (Resend API, reply-to the sender); optionally also keep a copy in the Spring Boot database. Success if at least one channel accepts it | P0 |
+| C-4b | Optionally also append every accepted message as a row in the owner's Google Sheet (Apps Script web app with a shared secret), as a second, exportable record | P1 |
+| C-5 | If no delivery channel is configured: development logs the sender's name and succeeds; production returns 503 so the visitor is told to email directly. A message is never silently dropped in production | P0 |
 
 ### 4.7 Visitor counter
 Footer shows "· N visits" when `NEXT_PUBLIC_API_URL` is set. A visit is counted once per browser session (`sessionStorage` key `visited`); later page loads only read the count. If the API is unreachable nothing is shown. (P2)

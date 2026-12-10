@@ -11,7 +11,9 @@ Every external service, library and platform the project touches: what it is use
 |---|---|---|---|---|
 | **Spring Boot API** (own backend) | Service | Contact messages, visit counter | Optional | `app/api/contact/route.ts`, `ui/VisitorCount.tsx`, `backend/` |
 | **PostgreSQL / Supabase** | Database | Production persistence | Optional (H2 locally) | `backend/.../application.yml` |
-| **SMTP mail server** | Service | Email notification per message | Optional | `backend/.../ContactService.java` |
+| **Resend (email API)** | Service | Email every contact message to the owner's inbox | Recommended | `app/api/contact/route.ts` |
+| **Google Sheets (Apps Script)** | Service | Second record of every contact message | Recommended | `app/api/contact/route.ts`, `scripts/google-sheet-webhook.gs` |
+| **SMTP mail server** | Service | Alternative: backend emails per message | Optional | `backend/.../ContactService.java` |
 | **Azure Container Registry + Container Apps** | Hosting | Run the backend | Optional | `.github/workflows/deploy-backend.yml` |
 | **GitHub Actions** | CI/CD | Lint, build, test, deploy | Recommended | `.github/workflows/` |
 | **Vercel Analytics** | Analytics | Page-view analytics | Optional | `app/layout.tsx` |
@@ -39,7 +41,20 @@ Every external service, library and platform the project touches: what it is use
 - Use the Supabase table editor or `psql` to read messages. Keep credentials out of the repo.
 - When absent: in-memory H2 (data lost on restart).
 
-## 4. Email (SMTP)
+## 4. Email to your inbox: Resend (primary)
+- Used by the Next route, server-side, through one `fetch` to `https://api.resend.com/emails`; no npm package.
+- Variables (server-only): `RESEND_API_KEY`, `CONTACT_TO_EMAIL`, optional `CONTACT_FROM_EMAIL` (default `Portfolio <onboarding@resend.dev>`).
+- Data sent to Resend: the visitor's name, email and message, and the owner's recipient address. Resend's free tier is limited (about 100 emails a day on the free plan at the time of writing; check current limits).
+- The default test sender can only deliver to the address the Resend account was created with, so create the account with the inbox that should receive messages.
+- When absent: no email; see the 503/dev behaviour in [API §2](API.md).
+- Setup steps: [SETUP §3.1](SETUP.md#31-receive-contact-messages-in-your-inbox-recommended).
+
+## 4.0 Google Sheet (second record)
+- Variables (server-only): `SHEET_WEBHOOK_URL` (deployed Apps Script web app, `https://script.google.com/macros/s/.../exec`), `SHEET_WEBHOOK_SECRET`.
+- Data sent to Google: the visitor's name, email and message, into your own Sheet.
+- When absent: no sheet copy. Setup: [SETUP §3.2](SETUP.md#32-keep-every-message-in-a-google-sheet-second-place-recommended).
+
+## 4.1 Email (SMTP, backend alternative)
 - Backend variables: `MAIL_HOST`, `MAIL_PORT` (587), `MAIL_USER`, `MAIL_PASSWORD`, `NOTIFY_TO`.
 - STARTTLS and auth are enabled in `application.yml`.
 - Behaviour: one plain-text mail per stored message, `Reply-To` = sender. Failures are logged, never surfaced.

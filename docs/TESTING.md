@@ -83,7 +83,8 @@ Run `npm run dev` (or a production build with `npm start -- -p 3010`) and open `
 ### 3.5 Contact and backend
 - [ ] Valid submit → "Message sent. Thank you."; form resets
 - [ ] With the backend up: row appears in `contact_messages`; with SMTP configured, email arrives with the right Reply-To
-- [ ] Backend down → "Something went wrong. Please email me directly."
+- [ ] Delivery failure (remove the key or block Resend) → error message with a working "Send this message by email instead" mailto link containing the typed message
+- [ ] `npm run contact:test` reports OK and the email arrives (with Reply-To = test sender)
 - [ ] Honeypot (fill `website` via devtools) → success shown, nothing stored
 - [ ] Sixth submit within 10 minutes → error message (429 upstream/at route)
 - [ ] Footer "· N visits" appears only when `NEXT_PUBLIC_API_URL` is set; increments once per browser session
