@@ -50,7 +50,7 @@ If the section needs scroll-linked motion, publish **one CSS custom property** f
 ## 2. Add or edit skills / certifications / profile
 - Skills: edit `skillGroups` in `src/data/skills.ts` (the grid is 4 columns on desktop; 8 groups fill two rows).
 - Certifications: add `{ name, issuer, highlight? }` to `certifications.ts`. `issuer` must be `"Microsoft" | "Oracle" | "Udemy"`; a new issuer also needs a group in `Credentials.tsx` (`groups` array with `issuer`, `role`, `mark`, `line`) and a type update. The Impact count updates automatically.
-- Profile: `src/data/profile.ts`. `profile.name` drives the footer, nav initials and JSON-LD; `profile.email` the contact link and palette.
+- Profile: `src/data/profile.ts`. `profile.name` drives the footer, nav initials and JSON-LD; `profile.email` and `profile.whatsapp` the contact links, footer and palette.
 
 ## 3. Add a project
 

@@ -25,7 +25,7 @@ Every external service, library and platform the project touches: what it is use
 | **lucide-react** | Library | Icons | Required | many components |
 | **Zod** | Library | Contact input validation | Required | `app/api/contact/route.ts` |
 | **Microsoft Edge / Chrome (headless)** | Tool | Resume PDF generation | Only for `npm run resume` | `scripts/build-resume.mjs` |
-| **GitHub / LinkedIn / mailto** | Links | Social and contact | Built in | `data/profile.ts` |
+| **GitHub / LinkedIn / mailto / WhatsApp (`wa.me`)** | Links | Social and contact | Built in | `data/profile.ts` |
 
 ## 2. Spring Boot backend
 

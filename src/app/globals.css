@@ -1035,7 +1035,7 @@ footer#contact { position: relative; }
 .ld__lock path { fill: none; stroke: var(--gold); stroke-width: 1; }
 
 .ld__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
-.ld__list li { display: flex; gap: 1rem; padding: 0.65rem 1rem; border-left: 2px solid color-mix(in srgb, var(--gold) 25%, transparent); opacity: 0.5; transition: opacity 400ms, border-color 400ms, background 400ms; }
+.ld__list li { display: flex; gap: 1rem; padding: 0.65rem 1rem; border-left: 2px solid color-mix(in srgb, var(--gold) 25%, transparent); opacity: 0.75; transition: opacity 400ms, border-color 400ms, background 400ms; }
 .ld__list li.is-on { opacity: 1; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .ld__n { padding-top: 0.3rem; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 0.75rem; letter-spacing: 0.2em; color: var(--gold); }
 .ld__t { font-size: clamp(1.05rem, 1.6vw, 1.4rem); font-weight: 500; line-height: 1.25; color: var(--text); }
@@ -1301,3 +1301,14 @@ footer#contact { position: relative; }
   .sa-node[data-on="true"] { transform: none; }
   .sa-node[data-on="true"]::after, .sa-link[data-on="true"], .sa-step[data-s="now"] .sa-step__dot, .sa-out { animation: none; }
 }
+
+/* ==================================================================
+   WhatsApp contact link under the email address. Prefix: cwa
+   ================================================================== */
+.cwa { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 0.9rem; width: fit-content; margin-top: 1.25rem; font-size: 1.25rem; font-weight: 600; color: var(--text); transition: transform 340ms var(--ease-out), color 340ms ease-out; }
+.cwa__k { font-size: 0.8125rem; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
+.cwa__a { color: var(--accent); }
+.cwa:hover { transform: translateX(10px); color: var(--accent); }
+.cwa:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 4px; }
+@media (min-width: 640px) { .cwa { font-size: 1.5rem; } }
+@media (prefers-reduced-motion: reduce) { .cwa { transition: none; } .cwa:hover { transform: none; } }

@@ -71,7 +71,7 @@ Not built. A small server could let an assistant answer questions about the owne
 
 | Tool / resource | Source | Notes |
 |---|---|---|
-| `get_profile` | `src/data/profile.ts` | Name, role, links (omit phone) |
+| `get_profile` | `src/data/profile.ts` | Name, role, links (omit the WhatsApp number) |
 | `list_projects` / `get_project(slug)` | `projects.ts`, `*Detail.ts` | Cards and details |
 | `list_skills` | `skills.ts` | |
 | `list_certifications` | `certifications.ts` | |

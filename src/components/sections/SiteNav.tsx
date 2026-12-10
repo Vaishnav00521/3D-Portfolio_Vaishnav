@@ -31,7 +31,7 @@ export function SiteNav() {
                 <li key={href}><Link href={href} className="nav__link">{label}</Link></li>
               ))}
             </ul>
-            <button className="nav__kbd" onClick={() => window.dispatchEvent(new Event("open-palette"))} aria-label="Open command palette">⌘K</button>
+            <button className="nav__kbd" onClick={() => window.dispatchEvent(new Event("open-palette"))} aria-label="⌘K, open command palette">⌘K</button>
             <button className={`burger ${open ? "is-open" : ""}`} aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
               <span /><span /><span />
             </button>

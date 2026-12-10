@@ -4,6 +4,8 @@ export const profile = {
   role: "Java Cloud Developer",
   location: "Dhule, India",
   email: "vaishnavshah.005@gmail.com",
+  // Same number as the resume. wa.me needs the country code (India, +91) and digits only.
+  whatsapp: { display: "+91 73872 10250", url: "https://wa.me/917387210250?text=" + encodeURIComponent("Hi Vaishnav, I found your portfolio.") },
   linkedin: "https://linkedin.com/in/vaishnav-shah-00521v",
   github: "https://github.com/Vaishnav00521",
   resume: "/resume.pdf",

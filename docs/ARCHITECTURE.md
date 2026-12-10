@@ -49,7 +49,7 @@ The frontend is fully usable without the backend: the contact route degrades to 
 - `allowedDevOrigins: ["127.0.0.1"]`: dev-only; Next 16 blocks dev resources (including HMR) from origins other than `localhost`, which silently breaks hydration.
 - `turbopack.rules["*.css"]`: Tailwind v4 through `@tailwindcss/turbopack`.
 
-TypeScript is `strict`, path alias `@/* → src/*`, `moduleResolution: bundler`. ESLint flat config extends `eslint-config-next` core-web-vitals + TypeScript (React Compiler-era rules apply, for example `react-hooks/set-state-in-effect`).
+TypeScript is `strict`, path alias `@/* → src/*`, `moduleResolution: bundler`. ESLint is pinned to v9 (`eslint-config-next@16` bundles plugins that declare support only up to ESLint 9; v10 prints peer-dependency warnings on every install), and TypeScript stays on 5.x for the same reason; Dependabot ignores major bumps of `eslint`, `typescript` and `@types/node`. The flat config extends `eslint-config-next` core-web-vitals + TypeScript (React Compiler-era rules apply, for example `react-hooks/set-state-in-effect`).
 
 > Next 16 has breaking changes versus older versions. Before using a Next API, read the matching guide in `node_modules/next/dist/docs/` (see [AGENTS.md](../AGENTS.md)).
 
@@ -101,7 +101,7 @@ All content is static TypeScript in `src/data/`. There is **no runtime data fetc
 
 | Module | Shape (summary) |
 |---|---|
-| `profile.ts` | `{ name, role, location, email, linkedin, github, resume, typing[], summary, education{degree, school, graduation} }` |
+| `profile.ts` | `{ name, role, location, email, whatsapp{display, url}, linkedin, github, resume, typing[], summary, education{degree, school, graduation} }` |
 | `skills.ts` | `skillGroups: { title, items[] }[]` |
 | `experience.ts` | `Role { company, months, remote, location, title?, dates?, bullets?, tech? }[]` |
 | `projects.ts` | `Project { slug, title, tagline, category[], stack[], highlights[], featured, github?, live?, cover?, coverAlt?, coverChips?, coverWide?, coverLabel? }[]` |

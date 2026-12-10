@@ -39,6 +39,9 @@ export function ContactFooter() {
             <FadeUp as="p" delay={200} className="lead contact__p">I read every message. Reach out about Java, cloud or AI work.</FadeUp>
             <FadeUp delay={300}>
               <a className="mail" href={`mailto:${profile.email}`}>{profile.email}<span>↗</span></a>
+              <a className="cwa" href={profile.whatsapp.url} target="_blank" rel="noreferrer noopener" aria-label={`Message me on WhatsApp, ${profile.whatsapp.display}`}>
+                <span className="cwa__k">WhatsApp</span>{profile.whatsapp.display}<span className="cwa__a" aria-hidden="true">↗</span>
+              </a>
             </FadeUp>
           </div>
           <FadeUp delay={200} className="contact__r">

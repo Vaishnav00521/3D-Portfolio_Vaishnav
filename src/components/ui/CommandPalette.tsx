@@ -30,6 +30,7 @@ export function CommandPalette() {
       ...projects.map((p) => ({ label: p.title, hint: "project", run: () => router.push(`/projects/${p.slug}`) })),
       { label: "Open resume", hint: "action", run: () => window.open(profile.resume, "_blank") },
       { label: "Send email", hint: "action", run: () => { window.location.href = `mailto:${profile.email}`; } },
+      { label: "WhatsApp", hint: "link", run: () => window.open(profile.whatsapp.url, "_blank", "noopener,noreferrer") },
       { label: "GitHub", hint: "link", run: () => window.open(profile.github, "_blank") },
       { label: "LinkedIn", hint: "link", run: () => window.open(profile.linkedin, "_blank") },
     ];

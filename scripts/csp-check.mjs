@@ -62,7 +62,6 @@ try {
     return h;
   }
 
-  const results = [];
   async function finish(label, extra = "") {
     await sleep(600);
     const unique = [...new Set(issues)];

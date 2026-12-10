@@ -5,6 +5,7 @@ export function SiteFooter({ page = false }: { page?: boolean }) {
   const links = [
     ["LinkedIn", profile.linkedin],
     ["GitHub", profile.github],
+    ["WhatsApp", profile.whatsapp.url],
     ["Resume (PDF)", profile.resume],
   ];
   return (

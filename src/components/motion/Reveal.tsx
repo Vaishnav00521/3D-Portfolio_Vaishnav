@@ -73,7 +73,8 @@ export function RevealText({
   const d = (n: number) => ({ "--d": `${delay + n * stagger}ms` }) as CSSProperties;
 
   return (
-    <Tag ref={ref} className={`rt ${small ? "rt--small" : ""} ${on ? "is-in" : ""} ${className}`} style={{ "--rt-dur": `${duration}ms` } as CSSProperties} aria-label={text}>
+    <Tag ref={ref} className={`rt ${small ? "rt--small" : ""} ${on ? "is-in" : ""} ${className}`} style={{ "--rt-dur": `${duration}ms` } as CSSProperties}>
+      <span className="sr-only">{text}</span>
       <span aria-hidden="true">
         {words.map((w, wi) => (
           <Fragment key={wi}>
