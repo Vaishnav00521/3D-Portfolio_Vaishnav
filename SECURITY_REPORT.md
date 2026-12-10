@@ -121,6 +121,9 @@ GitHub ─► Actions (read-only token, OIDC) ─► Azure Container Registry �
 - **F-18** form is `method="post" action="/api/contact"`.
 - **F-19** `src/proxy.ts` returns 404 for unknown slugs before streaming starts.
 
+### Post-release regression (found after the first Vercel deploy)
+The `src/proxy.ts` added for F-19 also matched static files under `/projects/` (cover images, the ATM video) and answered 404 for them. Locally this was invisible because the image component reads files from disk; on Vercel the images are fetched over HTTP through the proxy, so every project cover was blank. **Fixed:** the proxy now ignores any path segment containing a dot, and `scripts/security-tests.mjs` gained 6 checks (direct image, video, resume and `/_next/image` requests must return 200). Lesson recorded: security fixes must be verified against deployed-style behaviour, not only localhost.
+
 ---
 
 ## 4. Passed checks (unchanged or newly proven)
@@ -149,7 +152,7 @@ GitHub ─► Actions (read-only token, OIDC) ─► Azure Container Registry �
 | Semgrep 1.189.0 (default, nextjs, typescript, java, owasp-top-ten, secrets, dockerfile, github-actions) | 130 files | 4 (Dependabot cooldown, my new file) | **0** (one parse note: Semgrep cannot parse the multi-line `HEALTHCHECK`; no finding) |
 | OWASP ZAP 2.x baseline (Docker, localhost) | production build on :3012 | not run | **62 pass, 0 fail, 6 warnings**; 2 fixed (form GET leak, CORP/COEP); the rest are informational (inline-script CSP note, cache hints, Next-internal redirect) |
 | Backend tests | `mvn verify` | 3 pass | **17 pass** |
-| Frontend security tests | `npm run test:security` | n/a | **55 pass, 0 fail** |
+| Frontend security tests | `npm run test:security` | n/a | **61 pass, 0 fail** |
 | Browser CSP check | `scripts/csp-check.mjs` | n/a | **0 violations** |
 
 Tools were installed under `C:\Users\vaish\sectools` (Maven checksum-verified), outside the repository. Nothing was added to the repo for them.

@@ -7,6 +7,8 @@ const slugs = new Set(projects.map((p) => p.slug));
 
 export function proxy(request: NextRequest) {
   const raw = request.nextUrl.pathname.split("/")[2];
+  // /projects/ also holds static files (cover images, the ATM video). Only extension-less segments are project pages.
+  if (!raw || raw.includes(".")) return NextResponse.next();
   let slug = raw;
   try {
     slug = decodeURIComponent(raw);

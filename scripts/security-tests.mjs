@@ -66,6 +66,16 @@ for (const p of ["/.env", "/.env.local", "/.git/config", "/package.json", "/back
   check("JSON-LD block found and has no '<' inside", ld.length > 10 && !ld.includes("<"));
 }
 
+// 2b. Static files must still be served (a routing rule once swallowed everything under /projects/)
+for (const [p, type] of [["/projects/atm-web3.webp", "image/webp"], ["/projects/vakasa-cover.webp", "image/webp"], ["/projects/atm-blockchain-animation.mp4", "video/mp4"], ["/hero-portrait.webp", "image/webp"], ["/resume.pdf", "application/pdf"]]) {
+  const res = await fetch(`${BASE}${p}`);
+  check(`GET ${p} is 200 ${type}`, res.status === 200 && (res.headers.get("content-type") ?? "").startsWith(type), `status ${res.status} ${res.headers.get("content-type")}`);
+}
+{
+  const res = await fetch(`${BASE}/_next/image?url=%2Fprojects%2Fatm-web3.webp&w=640&q=75`);
+  check("optimised cover image via /_next/image is 200", res.status === 200 && (res.headers.get("content-type") ?? "").startsWith("image/"), `status ${res.status}`);
+}
+
 // 3. Methods and CORS
 for (const m of ["GET", "PUT", "DELETE", "PATCH"]) {
   const res = await fetch(`${BASE}/api/contact`, { method: m });

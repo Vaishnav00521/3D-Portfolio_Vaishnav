@@ -43,7 +43,7 @@ Start a production build with the delivery variables blanked, then run the scrip
 ```bash
 npm run build
 RESEND_API_KEY= CONTACT_TO_EMAIL= SHEET_WEBHOOK_URL= SHEET_WEBHOOK_SECRET= API_URL= npx next start -p 3012
-BASE_URL=http://localhost:3012 npm run test:security   # 55 checks: headers, forced browsing, methods/CORS, input validation, rate limits
+BASE_URL=http://localhost:3012 npm run test:security   # 61 checks: headers, forced browsing, methods/CORS, input validation, rate limits
 node scripts/csp-check.mjs http://localhost:3012       # headless Edge/Chrome: CSP violations and script errors on home, panel, 3 project pages, phone width
 ```
 The script refuses non-localhost targets. The rate-limit checks use up the server's limits, so restart the server before running it again. Never run `csp-check` against a server that has real delivery keys: it submits the contact form once.

@@ -71,7 +71,7 @@ To receive contact messages in your inbox, also set `RESEND_API_KEY` and `CONTAC
 | `npm run build` | Production build |
 | `npm start` | Serve the production build |
 | `npm run lint` | ESLint (`eslint-config-next` core-web-vitals + TypeScript) |
-| `npm run test:security` | 55 security checks against a running localhost test server (see `docs/TESTING.md`) |
+| `npm run test:security` | 61 security checks against a running localhost test server (see `docs/TESTING.md`) |
 | `npm run resume` | Rebuild `public/resume.pdf` from `src/data/resume.ts` (needs Microsoft Edge or Chrome installed) |
 | `npx tsc --noEmit` | Type-check |
 | `cd backend && mvn verify` | Backend build + tests |

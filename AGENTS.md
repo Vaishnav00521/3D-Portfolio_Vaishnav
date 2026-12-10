@@ -33,7 +33,7 @@ npm run lint         # ESLint
 npm run build        # production build (separate output from dev in Next 16)
 npm run resume       # rebuild public/resume.pdf from src/data/resume.ts (needs Edge/Chrome)
 npm run contact:test # send a test email through the Resend settings in .env.local
-npm run test:security # 55 security checks against a running test server (see docs/TESTING.md §2.2.1)
+npm run test:security # 61 security checks against a running test server (see docs/TESTING.md §2.2.1)
 cd backend && mvn verify
 ```
 
